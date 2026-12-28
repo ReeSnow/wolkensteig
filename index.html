@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wolkensteig</title>
+<meta name="claude:search" content="Wolkensteig ist der Stil-Prototyp eines gemütlichen 3D-Entdeckerspiels im Browser. Man läuft durch eine helle Low-Poly-Bergstadt im Stil von Steampunk und Belle Époque, gleitet mit Flügeln über Wasserfälle und sieht Luftschiffe vorbeiziehen. Steuerung mit Tastatur, Touch oder Gamepad. Cosy steampunk exploration game, low poly.">
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:Federo;src:url(fonts/federo.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Overlock;src:url(fonts/overlock.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Overlock;font-weight:700;src:url(fonts/overlock-bold.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--enamel:#14586b;--ivory:#fff7e3;--brass:#f0b843;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#a6e2f8;color:var(--ivory);font:17px/1.45 Overlock,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
+.plate{background:var(--enamel);border-radius:14px;box-shadow:inset 0 0 0 3px var(--enamel),inset 0 0 0 5px var(--ivory),0 4px 0 #0c3d4b}
+#title{position:fixed;left:calc(clamp(16px,5vw,72px) + var(--l));bottom:calc(clamp(20px,7vh,72px) + var(--b));width:min(430px,calc(100vw - 32px));padding:28px 32px 30px}
+h1{font:400 clamp(44px,8vw,66px)/1 Federo,Georgia,serif;margin:0 0 10px}
+#title p{margin:0 0 20px;max-width:36ch}
+#go{background:var(--brass);color:#3b2a10;font-weight:700;font-size:20px;padding:12px 28px;border-radius:10px;min-height:48px}#go:hover{background:#ffcd63}#go:disabled{opacity:.75;cursor:progress}
+.play #title{display:none}
+#hud{visibility:hidden}.play #hud{visibility:visible}
+#moods{position:fixed;top:calc(14px + var(--t));right:calc(14px + var(--r));display:flex;padding:8px;gap:4px}
+#moods button{background:none;padding:6px 13px;min-height:44px;border-radius:8px}#moods button[aria-pressed=true]{background:var(--ivory);color:#0e4554;font-weight:700}
+#count{position:fixed;top:calc(14px + var(--t));left:calc(14px + var(--l));padding:10px 18px;margin:0}
+#sign{position:fixed;left:50%;top:17%;padding:18px 38px 20px;text-align:center;transform:translate(-50%,-24px);opacity:0;transition:.45s;pointer-events:none;max-width:calc(100vw - 32px)}
+#sign.on{opacity:1;transform:translate(-50%,0)}#sign b{display:block;font:400 clamp(26px,5vw,38px)/1.1 Federo,Georgia,serif}
+#note,#keys{position:fixed;left:50%;transform:translateX(-50%);margin:0;text-align:center;color:#103f4d;background:#fff7e3eb;border-radius:10px;padding:8px 18px;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
+#note{bottom:calc(76px + var(--b));opacity:0;transition:opacity .3s}#note.on{opacity:1}#keys{bottom:calc(18px + var(--b))}
+#jump,#stick{display:none}.touch.play #jump{display:block}.touch #keys{display:none}
+#jump{position:fixed;right:calc(22px + var(--r));bottom:calc(30px + var(--b));width:104px;height:104px;border-radius:50%;line-height:1.15;touch-action:none}
+.touch.play #stick:not([hidden]){display:block;position:fixed;width:116px;height:116px;margin:-58px;border-radius:50%;border:4px solid var(--ivory);background:#14586b55;pointer-events:none}#stick i{position:absolute;inset:30px;border-radius:50%;background:var(--ivory)}
+.touch #note{bottom:calc(150px + var(--b))}
+@media(max-width:600px){#count{padding:10px 14px;font-size:15px;top:calc(82px + var(--t))}#moods{left:14px;right:14px}#moods button{flex:1}#title{left:16px;padding:24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head><body>
+<canvas id="c" tabindex="0" aria-label="Spielwelt: Bergstadt zum Erkunden"></canvas>
+<main id="title" class="plate"><h1>Wolkensteig</h1><p>Eine Stadt am Berghang, Luftschiffe am Himmel und ein Paar Flügel auf deinem Rücken.</p><button id="go" disabled>Die Stadt wird gebaut …</button><div id="wait" role="status"></div></main>
+<div id="hud"><p id="count" class="plate">Noch kein Ort entdeckt</p>
+<div id="moods" class="plate" role="group" aria-label="Tageszeit"><button data-mood="tag">Tag</button><button data-mood="gold">Goldstunde</button><button data-mood="abend">Abend</button></div>
+<div id="sign" class="plate" role="status">Entdeckt<b></b></div>
+<p id="note" role="status"></p><p id="keys"><b>WASD</b> gehen, <b>Umschalt</b> rennen, <b>Maus ziehen</b> umsehen, <b>Leertaste</b> springen, in der Luft nochmals: gleiten</p>
+<div id="stick" hidden><i></i></div><button id="jump" class="plate">Springen,<br>Gleiten</button></div>
+<script type="module" src="src/main.js"></script>
+</body></html>
