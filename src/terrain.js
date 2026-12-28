@@ -69,27 +69,9 @@ export function isPath(x, z) {
   return PLAZAS.some(([px, pz, r]) => Math.hypot(x - px, z - zAt(px, pz)) < r);
 }
 export function buildTerrain() {
-  const pos = new Float32Array(NX * NZ * 18), col = new Float32Array(NX * NZ * 18);
-  let p = 0; const c = new THREE.Color(), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), N = new THREE.Vector3();
-  const pal = (h => Object.fromEntries(Object.entries(h).map(([k, v]) => [k, v.map(q => new THREE.Color(q))])))({
-    grass: ['#93d765', '#a5e06f', '#84cd63'], rock: ['#c3b3d6', '#b4a5cc', '#d3c2da'], snow: ['#ffffff', '#f1f6ff'],
-    path: ['#f8e6c0', '#f2dbb0', '#fbecce'], moss: ['#7cc26c', '#8bcb74'] });
-  const tri = (a, b, d) => {
-    A.set(...a); B.set(...b); C.set(...d);
-    N.copy(B).sub(A).cross(C.clone().sub(A)).normalize();
-    const mx = (a[0] + b[0] + d[0]) / 3, my = (a[1] + b[1] + d[1]) / 3, mz = (a[2] + b[2] + d[2]) / 3, r = hash(mx, mz);
-    const sn = noise(mx * .08, mz * .08) * 9;
-    let set = N.y < .66 ? pal.rock : my > 118 + sn ? pal.snow : my > 96 + sn ? pal.moss : pal.grass;
-    if (my > 128 + sn && N.y > .45) set = pal.snow;
-    if (N.y > .8 && isPath(mx, mz) && Math.abs(mx - gorgeX(mz)) > 7) set = pal.path;
-    c.copy(set[Math.floor(r * set.length)]);
-    for (const q of [a, b, d]) { pos.set(q, p); col.set([c.r, c.g, c.b], p); p += 3; }
-  };
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
-    const P = (u, v) => [X0 + (i + u) * CELL, H[(j + v) * (NX + 1) + i + u], Z0 + (j + v) * CELL];
-    const a = P(0, 0), b = P(1, 0), d = P(0, 1), e = P(1, 1); tri(a, d, b); tri(b, d, e);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.computeVertexNormals(); return g;
+  const n = (NX + 1) * (NZ + 1), pos = new Float32Array(n * 3), pm = new Float32Array(n), idx = [];
+  for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) { const k = j * (NX + 1) + i, x = X0 + i * CELL, z = Z0 + j * CELL; pos.set([x, H[k], z], k * 3); pm[k] = isPath(x, z) && Math.abs(x - gorgeX(z)) > 7 ? 1 : 0; if (i < NX && j < NZ) { const a = k, b = k + 1, d = k + NX + 1, e = d + 1; idx.push(a, d, b, b, d, e); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('pathM', new THREE.BufferAttribute(pm, 1)); g.setIndex(idx); g.computeVertexNormals();
+  const tex = new Float32Array(n * 4), nn = g.attributes.normal; for (let k = 0; k < n; k++) { const x = pos[k * 3], z = pos[k * 3 + 2]; tex[k * 4] = H[k]; tex[k * 4 + 1] = nn.getY(k) > .8 && !pm[k] && H[k] > 26 && H[k] < 112 && Math.abs(x - gorgeX(z)) > 7 ? 1 : 0; }
+  g.heightTex = new THREE.DataTexture(tex, NX + 1, NZ + 1, THREE.RGBAFormat, THREE.FloatType); g.heightTex.needsUpdate = true; return g;
 }
