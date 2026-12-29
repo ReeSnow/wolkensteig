@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Batch, C } from './kit.js';
 import { rnd } from './terrain.js';
-import { S, G, BX, PL, push, pop, fine, win, door, roofX, roofHip, setLook, archG, pick, local, newObj, noObj, solid, wheels, flags, chimneys, G0 } from './house.js';
+import { S, G, BX, PL, push, pop, fine, win, door, roofX, roofHip, setLook, archG, pick, local, newObj, noObj, solid, wheels, flags, chimneys, G0, ohne, OBJS } from './house.js';
 export const glass = [];
 const box = (...a) => S.box(...a), MB = '#f0e6d2', M2 = '#e2d3b8', GOLD = C.gold;
 const wallC = (w, h, d, x, y, z, c = MB, m = 12) => { S.slot = 2; S.mat = m; S.box(w, h, d, x, y, z, c); S.slot = S.mat = null; };
@@ -37,7 +37,10 @@ export function factory(x, y, z, ry, o) {                            // Werkhall
   const wr = o.r || 4.4, wy = h * .5 + 2.6, wx = w * .18, zz = d / 2; S.add(new THREE.CylinderGeometry(.28, .28, 3, 12), C.iron, wx, wy, zz + 1.1, Math.PI / 2); S.add(new THREE.CylinderGeometry(1.1, 1.1, .5, 18), C.brass, wx, wy, zz + .25, Math.PI / 2); S.box(.4, wy, .4, wx + 1.1, 0, zz + 2.1, C.beam); S.box(.4, wy, .4, wx - 1.1, 0, zz + 2.1, C.beam); S.box(3, .4, .5, wx, wy - .5, zz + 2.1, C.beam); const [a, b] = local(x, z, ry, wx, zz + 2.6); wheels.push({ x: a, y: y + wy, z: b, r: wr, ry, c: Math.floor(rnd() * 8), big: 1 });
   for (const s of [.32, .42]) { S.slot = 10; S.cyl(.5, .7, 5.5, -w * s, h - 1, -d * .25, brick, 12); S.slot = null; S.cyl(.62, .62, .4, -w * s, h + 4.4, -d * .25, C.copper, 12); const [p, q] = local(x, z, ry, -w * s, -d * .25); chimneys.push([p, y + h + 5, q]); } fine(() => { S.cyl(.17, .17, h - 1, w / 2 + .3, 0, d * .3, C.copper, 8); S.add(new THREE.TorusGeometry(.55, .12, 6, 14), C.coral, w / 2 + .4, 2, d * .3, 0, Math.PI / 2); for (let i = 0; i < 4; i++) S.box(1, .9, 1, w * .3 + i * .5, i % 2 * .9, d / 2 + 1.6, C.wood, i); }); pop(); noObj(); solid({ x, z, hw: w / 2, hd: d / 2, ry, top: y + h + rise * .4, roof: y + h + rise, eave: y + h - 1, bot: y - 2 });
 }
-export function dome(x, y, z, r, trees, bushes, spikes) {            // Gewächshaus-Kuppel, innen Erde und Pflanzen
+export const KUPPELN = [];
+// Der Bau selbst folgt in kuppeln.js; hier werden nur Lage und Zufallsfolge festgehalten
+export function dome(x, y, z, r, trees, bushes, spikes, talwaerts) { const n = [trees, bushes, spikes, glass].map(a => [a, a.length]); ohne(() => domeAlt(x, y, z, r, trees, bushes, spikes)); for (const [a, l] of n) a.length = l; newObj('kuppel', 'Gewächshaus', x, y, z); KUPPELN.push({ x, y, z, r, ry: talwaerts ? null : Math.atan2(x, z), id: OBJS.length - 1 }); noObj(); }
+function domeAlt(x, y, z, r, trees, bushes, spikes) {            // Gewächshaus-Kuppel, innen Erde und Pflanzen
   newObj('kuppel', 'Glaskuppel', x, y, z); S.push(x, y, z); S.slot = 5; S.cyl(r + .25, r + .3, 1.1, 0, -.2, 0, C.stone, 28); S.slot = null; S.cyl(r - .25, r - .25, .3, 0, .72, 0, '#6b4b34', 24); S.slot = 10; for (let i = 0; i < 6; i++) S.add(new THREE.TorusGeometry(r, .11, 5, 28, Math.PI), C.trim, 0, .9, 0, 0, i * Math.PI / 6); for (const a of [.45, .95]) S.add(new THREE.TorusGeometry(r * Math.cos(a), .09, 5, 32), C.trim, 0, .9 + r * Math.sin(a), 0, Math.PI / 2); S.add(new THREE.TorusGeometry(r, .16, 6, 32), C.brass, 0, .95, 0, Math.PI / 2); S.slot = null; S.ball(.4, 0, r + 1, 0, C.brass); S.pop(); noObj(); glass.push([x, y + .9, z, r - .05]); solid({ x, z, hw: r * .82, hd: r * .82, ry: 0, top: y + r, bot: y - 1 }); solid({ x, z, hw: r * .82, hd: r * .82, ry: .785, top: y + r, bot: y - 1 });
   for (let i = 0; i < 7; i++) { const a = i * .9, q = r * .55; bushes.push([x + Math.cos(a) * q, y + 1.3, z + Math.sin(a) * q, .55 + rnd() * .5, pick([5, 7, 8])]); } trees.push([x, y + .9, z, r * .16, pick([1, 2, 4]), 1]); for (let i = 0; i < 22; i++) { const a = rnd() * 6.283, q = r * .85 * Math.sqrt(rnd()); spikes.push([x + Math.cos(a) * q, y + 1, z + Math.sin(a) * q, .9, i % 2 ? 9 : 10, a]); }
 }

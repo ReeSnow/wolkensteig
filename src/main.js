@@ -6,6 +6,8 @@ import { buildWorld, buildWater, rockGeo, S, G, IVY, CH, DH, LEAFG, colliders, s
 import { C, Batch, Leaves } from './kit.js';
 import { TG } from './house.js';
 import { schriften, SCHEIN } from './laeden.js';
+import { kuppelGlas } from './kuppeln.js';
+import { schnee, nacht } from './materials.js';
 import { boeden, DORF, STUFE } from './dorf.js';
 import { surface, groundMat, leafMat, grass, wind, setOverride, ovD, ovT, selU, timeU, paint, clearPaint, setPartRow, copyRow, partD, partT, leafD, leafGone, surfaceDepth } from './materials.js';
 import { person, wings, wingMat } from './actors.js';
@@ -60,7 +62,7 @@ const orig = [], ivyM = [];
   const geos = [11, 57, 203, 911, 1777].map(rockGeo), M = new Map(); [...rocks, ...stones.map(s => [s[0], s[1], s[2], s[3], s[4], 1])].forEach((r, i) => { const k = (i % geos.length) + '|' + Math.floor(r[0] / 60) + '|' + Math.floor(r[2] / 60); if (!M.has(k)) M.set(k, []); M.get(k).push(r); });
   for (const [k, L] of M) { const m = new THREE.InstancedMesh(geos[+k[0]], gm, L.length); L.forEach((r, i) => { dm.position.set(r[0], r[1], r[2]); dm.rotation.set(r[5] ? (r[4] % 1 - .5) * .5 : 0, r[4], 0); dm.scale.set(r[3], r[5] ? r[3] * .55 : r[3], r[3]); dm.updateMatrix(); m.setMatrixAt(i, dm.matrix); }); m.castShadow = m.receiveShadow = true; scene.add(m); } }
 const lawns = [PA, PB].map(p => { const m = grass(p.tex, [p.x0, p.z0, p.cell], coarse ? 22000 : 70000, coarse ? 44 : 64); scene.add(m); return m; });
-{ const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 28, 10, 0, TAU, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#cfe8e6', transparent: true, opacity: .24, side: THREE.DoubleSide, depthWrite: false }), glass.length); glass.forEach(([x, y, z, r], i) => { dm.position.set(x, y, z); dm.rotation.set(0, 0, 0); dm.scale.setScalar(r); dm.updateMatrix(); m.setMatrixAt(i, dm.matrix); }); scene.add(m); }
+scene.add(kuppelGlas({ schnee, nacht }));
 // ---- Windräder und Flaggen: drehen und wehen im Shader ----
 const WCOL = ['#e0705c', '#f3c55a', '#6fa7c8', '#8f74c4', '#f0a0b8', '#7fb08a', '#fff0d8', '#d98a4a', '#5f74a8'], WINDDIR = .9;
 // Wappen in der Stadt: Banner an Palast, Tor, Rathaus und Adelshäusern, Fahnen überall
