@@ -1,3 +1,4 @@
+import './det.js';
 import * as THREE from 'three';
 import { LEDGES, CLEFTS, WAYS, WIND, cleftOff, cleftY, wayDist, pol, LAKE, TOP, passX, HARB, GATE, TAU, face } from './layout.js';
 import { PA, PB, PC, coarseSkip, height, inCleft, inPool, lerp, ss, rnd, noise, reseed } from './terrain.js';
