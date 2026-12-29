@@ -123,7 +123,7 @@ function move(dt, I) {
   else if (inCleft(P.x, P.z) && P.y < cleftY(inCleft(P.x, P.z), P.z) + 1.2) rescue('Platsch! Das Wasser ist eisig. Zurück ans Ufer.');
 }
 const camP = new THREE.Vector3(), camT = new THREE.Vector3();
-function blocked(x, y, z) { if (y < height(x, z) + .5) return true; for (const c of colliders) if (c.tree) { if (y > c.top - 1.7 && y < c.top + 2.6 && Math.hypot(x - c.x, z - c.z) < 1.7) return true; } else if (c.hw > .5 && y < (c.roof ?? c.top - 1) && y > c.bot) { const q = loc(c, x, z); if (Math.abs(q[0]) < c.hw + (c.roof ? .7 : .2) && Math.abs(q[1]) < c.hd + (c.roof ? 1.1 : .2)) return true; } return false; }
+function blocked(x, y, z) { if (y < height(x, z) + .5) return true; for (const c of colliders) if (c.tree) { if (y > c.top - 1.7 && y < c.top + 2.6 && Math.hypot(x - c.x, z - c.z) < 1.7) return true; } else if (c.hw > .5 && y < (c.roof ?? c.top - 1) && y > c.bot) { const q = loc(c, x, z), m = c.eave && y > c.eave ? 2 : .35; if (Math.abs(q[0]) < c.hw + m && Math.abs(q[1]) < c.hd + m + (m > 1 ? .6 : 0)) return true; } return false; }
 let camCur = 9, pov = false; const EYE = 1.72;
 function setPov(v) { pov = v; size(); if (v) { camYaw = P.dir + Math.PI; camPitch = .02; } else { camPitch = .2; camD = Math.max(camD, 7); if (document.pointerLockElement) document.exitPointerLock(); } $('#pov').textContent = v ? 'Von aussen' : 'Ich-Perspektive'; $('#pov').setAttribute('aria-pressed', v); }
 function camera(dt, I, t) {
