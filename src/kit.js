@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { rnd } from './terrain.js';
 import { MAT } from './materials.js';
-export const C = { brass: '#b98d42', copper: '#94674c', verdi: '#6f9a86', teal: '#4d7470', coral: '#9c5a47', plum: '#6d5a66', navy: '#44586b', ocher: '#c29a4c',
-  cream: '#e9dfcb', trim: '#e6dfd0', stone: '#a39a8a', stone2: '#8f877a', iron: '#46504d', glass: '#5f757c', wood: '#7d6349', beam: '#5a4837',
-  walls: ['#ece2cc', '#d9c49c', '#f1ece0', '#cdb68f', '#d3cdc1', '#e6d8bb'], roofs: ['#80503f', '#7d6a4c', '#5b6b79', '#8a5c46', '#6e6a62', '#6d6348'] };
+export const C = { brass: '#d9a441', copper: '#bf7a52', verdi: '#6fae94', teal: '#4f7f92', coral: '#cf6350', plum: '#8f6a9a', navy: '#4a5f96', ocher: '#e0b04e',
+  cream: '#f6e6c4', trim: '#f1dfbd', stone: '#c8b190', stone2: '#b8a07e', iron: '#544a4c', glass: '#6d7f94', wood: '#c99f6e', beam: '#ab8152',
+  walls: ['#f2dcb0', '#e6c78f', '#f8ead0', '#dcb987', '#ead6b6', '#f0d3a2'], roofs: ['#69748c', '#ab7060', '#737f98', '#a08064', '#857b92', '#b07c62'] };
 const MATOF = new Map(); const reg = (id, ...cs) => cs.flat().forEach(c => MATOF.set(c, id));
 reg(MAT.plaster, C.walls); reg(MAT.roof, C.roofs, C.verdi); reg(MAT.stone, C.stone, C.stone2); reg(MAT.wood, C.wood, C.beam); reg(MAT.trim, C.trim, C.cream); reg(MAT.metal, C.brass, C.copper, C.iron);
 export class Batch {

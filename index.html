@@ -1,34 +1,34 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Wolkensteig</title>
-<meta name="claude:search" content="Wolkensteig ist der Stil-Prototyp eines gemütlichen 3D-Entdeckerspiels im Browser. Man läuft durch eine verwinkelte Fachwerkstadt an einer steilen Felswand, mit schmalen Treppen, Holzbrücken, Wasserfällen, kantigen Felsen und Efeu, auch in Ich-Perspektive, im Stil von Steampunk und Mittelalter, gleitet mit Flügeln über Wasserfälle und sieht Luftschiffe vorbeiziehen. Steuerung mit Tastatur, Touch oder Gamepad. Cosy steampunk exploration game, painterly.">
+<meta name="claude:search" content="Wolkensteig ist der Stil-Prototyp eines gemütlichen 3D-Entdeckerspiels im Browser. Man läuft durch eine verwinkelte Fachwerkstadt an einer steilen Felswand, auf Holzgerüsten, mit schmalen Treppen, Stegen, Wasserfällen, Efeu und Blumen in Rosa und Violett, auch in Ich-Perspektive, im Stil von Steampunk und Mittelalter, gleitet mit Flügeln über Wasserfälle und sieht Luftschiffe vorbeiziehen. Steuerung mit Tastatur, Touch oder Gamepad. Cosy steampunk exploration game, painterly.">
 <link rel="icon" href="data:,">
 <style>
 @font-face{font-family:Federo;src:url(fonts/federo.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Overlock;src:url(fonts/overlock.woff2) format("woff2");font-display:swap}
 @font-face{font-family:Overlock;font-weight:700;src:url(fonts/overlock-bold.woff2) format("woff2");font-display:swap}
-:root{color-scheme:light;--enamel:#34463d;--ivory:#f3ecdc;--brass:#d2a552;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#a5cbe0;color:var(--ivory);font:17px/1.45 Overlock,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none}
+:root{color-scheme:light;--enamel:#46517f;--ivory:#f3ecdc;--brass:#f2bd55;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#efb4c6;color:var(--ivory);font:17px/1.45 Overlock,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
 button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--brass);outline-offset:3px}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 58%,#2b1f1038)}#title,#hud{z-index:1}#hud{position:relative}
-.plate{background:var(--enamel);border-radius:14px;box-shadow:inset 0 0 0 3px var(--enamel),inset 0 0 0 5px var(--ivory),0 4px 0 #1e2b25}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 58%,#5a203a30)}#title,#hud{z-index:1}#hud{position:relative}
+.plate{background:var(--enamel);border-radius:14px;box-shadow:inset 0 0 0 3px var(--enamel),inset 0 0 0 5px var(--ivory),0 4px 0 #2c3459}
 #title{position:fixed;left:calc(clamp(16px,5vw,72px) + var(--l));bottom:calc(clamp(20px,7vh,72px) + var(--b));width:min(430px,calc(100vw - 32px));padding:28px 32px 30px}
 h1{font:400 clamp(44px,8vw,66px)/1 Federo,Georgia,serif;margin:0 0 10px}
 #title p{margin:0 0 20px;max-width:36ch}
-#go{background:var(--brass);color:#3b2a10;font-weight:700;font-size:20px;padding:12px 28px;border-radius:10px;min-height:48px}#go:hover{background:#e2ba6c}#go:disabled{opacity:.75;cursor:progress}
+#go{background:var(--brass);color:#3b2a10;font-weight:700;font-size:20px;padding:12px 28px;border-radius:10px;min-height:48px}#go:hover{background:#ffd07a}#go:disabled{opacity:.75;cursor:progress}
 .play #title{display:none}
 #hud{visibility:hidden}.play #hud{visibility:visible}
 #moods{position:fixed;top:calc(14px + var(--t));right:calc(14px + var(--r));display:flex;padding:8px;gap:4px}
-#moods button{background:none;padding:6px 13px;min-height:44px;border-radius:8px}#moods button[aria-pressed=true]{background:var(--ivory);color:#26362e;font-weight:700}
-#pov{position:fixed;top:calc(14px + var(--t));left:calc(14px + var(--l));padding:0 20px;min-height:60px}#pov:hover{background:#40564b}
+#moods button{background:none;padding:6px 13px;min-height:44px;border-radius:8px}#moods button[aria-pressed=true]{background:var(--ivory);color:#2f3760;font-weight:700}
+#pov{position:fixed;top:calc(14px + var(--t));left:calc(14px + var(--l));padding:0 20px;min-height:60px}#pov:hover{background:#55619a}
 #sign.on{opacity:1;transform:translate(-50%,0)}#sign b{display:block;font:400 clamp(26px,5vw,38px)/1.1 Federo,Georgia,serif}
-#note,#keys{position:fixed;left:50%;transform:translateX(-50%);margin:0;text-align:center;color:#26362e;background:#f3ecdceb;border-radius:10px;padding:8px 18px;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
+#note,#keys{position:fixed;left:50%;transform:translateX(-50%);margin:0;text-align:center;color:#2f3760;background:#f3ecdceb;border-radius:10px;padding:8px 18px;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
 #note{bottom:calc(76px + var(--b));opacity:0;transition:opacity .3s}#note.on{opacity:1}#keys{bottom:calc(18px + var(--b))}
 #jump,#stick{display:none}.touch.play #jump{display:block}.touch #keys{display:none}
 #jump{position:fixed;right:calc(22px + var(--r));bottom:calc(30px + var(--b));width:104px;height:104px;border-radius:50%;line-height:1.15;touch-action:none}
-.touch.play #stick:not([hidden]){display:block;position:fixed;width:116px;height:116px;margin:-58px;border-radius:50%;border:4px solid var(--ivory);background:#34463d55;pointer-events:none}#stick i{position:absolute;inset:30px;border-radius:50%;background:var(--ivory)}
+.touch.play #stick:not([hidden]){display:block;position:fixed;width:116px;height:116px;margin:-58px;border-radius:50%;border:4px solid var(--ivory);background:#46517f55;pointer-events:none}#stick i{position:absolute;inset:30px;border-radius:50%;background:var(--ivory)}
 .touch #note{bottom:calc(150px + var(--b))}
 @media(max-width:600px){#pov{top:calc(82px + var(--t));min-height:48px}#moods{left:14px;right:14px}#moods button{flex:1}#title{left:16px;padding:24px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
