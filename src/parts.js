@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { Batch, Leaves, C, gearGeo } from './kit.js';
 import { markt } from './markt.js';
 const BX = new THREE.BoxGeometry(1, 1, 1), PI = Math.PI, WOOD = 4, OLD = 19, STONE = 5, METAL = 6, FLAT = 11, CLEAR = 29, GOLD = '#d9a441', IRON = '#4b4245', RUST = '#8a5a3c';
-let S, G, L, q = 7; const r = () => (q = q * 16807 % 2147483647) / 2147483647, cache = new Map(), memo = (k, f) => { let g = cache.get(k); if (!g) cache.set(k, g = f()); return g; };
+let S, G, L, T, STILL = false, q = 7; const r = () => (q = q * 16807 % 2147483647) / 2147483647, cache = new Map(), memo = (k, f) => { let g = cache.get(k); if (!g) cache.set(k, g = f()); return g; };
 const col = {}; const K = c => col[c] ||= new THREE.Color(c); const LV = new THREE.Vector3(), LN = new THREE.Vector3();
-const leaf = (x, y, z, nx, ny, nz, s, c, t = .4) => { LV.set(x, y, z).applyMatrix4(S.m); LN.set(nx, ny, nz).transformDirection(S.m); L.leaf(LV.x, LV.y, LV.z, LN.x, LN.y, LN.z, s, K(c), t, .4); };
+const leaf = (x, y, z, nx, ny, nz, s, c, t = .4) => { LV.set(x, y, z).applyMatrix4(S.m); LN.set(nx, ny, nz).transformDirection(S.m); L.leaf(LV.x, LV.y, LV.z, LN.x, LN.y, LN.z, s, K(c), t, STILL ? 0 : .4); };
 const GREEN = ['#6f9433', '#86ab3f', '#5b8030', '#9dbb4c'], ROSE = ['#ef86a6', '#f7b6c6', '#dc5f7d'], WHITE = ['#fff6e6', '#f6ecd2', '#fdf9f0'], LAV = ['#8d5fd8', '#a97cf0', '#7348c0'];
 const add = (g, c, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => { S.mat = m; S.add(g, c, x, y, z, rx, ry, rz, sx, sy, sz); S.mat = null; };
 const box = (w, h, d, x, y, z, c, m = WOOD, rz = 0, rx = 0, ry = 0) => add(BX, c, m, x, y, z, rx, ry, rz, w, h, d);            // Mittelpunkt
@@ -140,12 +140,12 @@ Object.assign(PORTAL, {
 });
 const TOR_Y = { uhr: 5.35 }; export const schildY = d => TOR_Y[d] || 5.15;
 // Wagen, Marktstände, Wegweiser und Ortsschilder: siehe markt.js
-const MARKT = markt({ get S() { return S; }, get G() { return G; }, add, box, bar, ball, cyl, tor, ring, fill, glass, symG, leaf, bloom, vine, buschel, strang, memo, licht, SP, flowerbox, r, KOPF, GREEN, ROSE, LAV });
+const MARKT = markt({ get S() { return S; }, get G() { return G; }, dreht(m) { for (const B of [S, G, T]) B.m.multiply(m); }, still(v) { STILL = v; }, glas(g, c, x = 0, y = 0, z = 0, s = 1) { T.add(g, c, x, y, z, 0, 0, 0, s, s, s, 0); }, add, box, bar, ball, cyl, tor, ring, fill, glass, symG, leaf, bloom, vine, buschel, strang, memo, licht, SP, flowerbox, r, KOPF, GREEN, ROSE, LAV });
 export const STUECK = MARKT.K, POSTEN = MARKT.POST, ORTSCHILD = MARKT.ORT;
 export const BUILD = { portal: PORTAL, laterne: LAMPS, tuer: DOORS, fenster: WINDOWS, schmuck: DECOR, stueck: STUECK, weg: POSTEN, ort: ORTSCHILD };
 // zeichnet ein Teil in frische Sammler; m = Lage in der Welt
-export function begin() { S = new Batch(); G = new Batch(); L = new Leaves(); return { S, G, L }; }
-export function drawPart(kind, style, w, h, a, b, m, ex) { const d = BUILD[kind]?.[style]; if (!d) return; q = 7; S.stack.length = G.stack.length = 0; if (m) { S.m.fromArray(m); G.m.fromArray(m); } else { S.m.identity(); G.m.identity(); } const sp = S.push, po = S.pop; S.push = (...v) => { Batch.prototype.push.apply(S, v); Batch.prototype.push.apply(G, v); }; S.pop = () => { Batch.prototype.pop.call(S); Batch.prototype.pop.call(G); }; d.f(w, h, a || d.a, b || d.b, ex); S.push = sp; S.pop = po; }
+export function begin() { S = new Batch(); G = new Batch(); T = new Batch(); L = new Leaves(); STILL = false; return { S, G, L, T }; }   // T: durchsichtiges Glas. STILL: Blätter ohne Wind (Marktware)
+export function drawPart(kind, style, w, h, a, b, m, ex) { const d = BUILD[kind]?.[style]; if (!d) return; q = 7; S.stack.length = G.stack.length = T.stack.length = 0; for (const B of [S, G, T]) m ? B.m.fromArray(m) : B.m.identity(); const sp = S.push, po = S.pop; S.push = (...v) => { Batch.prototype.push.apply(S, v); Batch.prototype.push.apply(G, v); Batch.prototype.push.apply(T, v); }; S.pop = () => { Batch.prototype.pop.call(S); Batch.prototype.pop.call(G); Batch.prototype.pop.call(T); }; d.f(w, h, a || d.a, b || d.b, ex); S.push = sp; S.pop = po; }
 export function morePlants(mk0) {
   let nr = 13; const HUEGEL = { 15: [.42, .4], 16: [.32, .5], 17: [.5, .4], 18: [.5, .45], 35: [.55, .5], 39: [.6, .55], 40: [.36, .55], 41: [.4, .5], 42: [.4, .5], 43: [.4, .5], 44: [.36, .55], 45: [.45, .55], 47: [.36, .45], 48: [.36, .5] }, mk = f => { const n = nr++, H = HUEGEL[n]; mk0(l => { f(l); if (H) { l.cap(0, .04, 0, H[0], H[1]); l.cap(H[0] * .75, 0, H[0] * .4, H[0] * .55, H[1]); } }); };                                      // weitere Pflanzen, gleiche Bauart wie in main.js
   const lf = (l, x, y, z, nx, ny, nz, s, c, t = .4, w = 1) => l.leaf(x, y, z, nx, ny, nz, s, K(c), t, w), stem = (l, x, z, h) => l.solid(new THREE.CylinderGeometry(.014, .022, h, 4), '#6f8f35', x, h / 2, z);
