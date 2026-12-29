@@ -1,9 +1,9 @@
 // Häuser. Alle Masse in Metern und gross genug, um sie später zu betreten (Türen 1.4 x 2.6 m, Räume ab 3 m Höhe).
 import * as THREE from 'three';
 import { Batch, Leaves, C } from './kit.js';
-import { rnd } from './terrain.js';
+import { rnd, ruhe } from './terrain.js';
 import { Hash } from './layout.js';
-export const S = new Batch(), G = new Batch(), IVY = new Leaves();
+export const S = new Batch(), G = new Batch(), IVY = new Leaves(), TG = new Batch();   // TG: Schaufensterglas
 export const pick = a => a[Math.floor(rnd() * a.length)];
 export const colliders = [], CH = new Hash(16), chimneys = [], wheels = [], flags = [], OBJS = [null];
 export const solid = c => { colliders.push(c); CH.add(c, Math.hypot(c.hw, c.hd) + 2.4); return c; };
@@ -53,7 +53,7 @@ export function roofX(W, D, y, zc, c, k, o = {}) {                   // steiles 
   return rise;
 }
 export function roofHip(W, D, y, zc, c, k) { const rise = Math.min(W, D) / 2 * k, g = new THREE.CylinderGeometry(.13, .7071, 1, 4, 1); g.rotateY(Math.PI / 4); roofAdd(g, c, 0, y + rise / 2, zc, 0, 0, 0, W + 1.1, rise, D + 1.1); S.box(W + .7, .22, D + .7, 0, y - .16, zc, C.beam); S.cyl(.03, .07, 1.1, 0, y + rise, zc, C.brass, 6); S.ball(.15, 0, y + rise + .5, zc, C.brass); return rise; }
-function panel(x0, x1, y, z, h, wins, o) {                           // Fachwerkfeld auf einer Wand, Blick +z
+export function panel(x0, x1, y, z, h, wins, o) {                           // Fachwerkfeld auf einer Wand, Blick +z
   const n = wins.length, bw = (x1 - x0) / n; for (let i = 0; i <= n; i++) beam(i % n ? .2 : .3, h, x0 + i * bw + (i === 0 ? .13 : i === n ? -.13 : 0), y, z); beam(x1 - x0, .2, (x0 + x1) / 2, y + h - .2, z); beam(x1 - x0, .24, (x0 + x1) / 2, y - .02, z);
   for (let i = 0; i < n; i++) { const c = x0 + (i + .5) * bw, w = wins[i]; if (w) { const hw = w / 2 + .28; for (const s of [-1, 1]) beam(.15, h, c + s * hw, y, z); beam(hw * 2, .15, c, y + .78, z); for (const s of [-1, 1]) { fine(() => beam(.12, .74, c + s * hw * .5, y + .14, z, s * .55)); const g = bw / 2 - hw; if (g > .45) beam(.16, h * .95, c + s * (hw + g * .5), y + .06, z, -s * Math.atan2(g * .8, h)); } win(c, y + 1.06, z - .02, 0, w, 1.4, { shut: o.shut && bw > w * 2 + .8 ? o.shut : 0, box: o.box && rnd() < .5, pat: o.pat }); }
     else for (const s of [-1, 1]) beam(.16, h * 1.02, c, y, z, s * Math.atan2(bw * .8, h)); }
@@ -89,7 +89,9 @@ export function makeHouse(o = {}) {                                  // Entwurf.
   const w = o.slim ? 4.2 + rnd() * .9 : { twin: 8.2 + rnd() * 1.6, gable: 4.8 + rnd() * 1.6, eave: 6 + rnd() * 1.8, tower: 7.6 + rnd() * 1.2, hip: 5.6 + rnd() * 1.6 }[kind], N = kind === 'tower' ? Math.min(3, Math.max(2, n)) : n;
   return { kind, style, n: N, w, d, jet, k: kind === 'eave' ? 1.1 + rnd() * .5 : 1.3 + rnd() * .75, H: G0 + (N - 1) * FH };
 }
+export const ERSATZ = new Map();                                     // Schlüssel -> baut an dieser Stelle etwas anderes
 export function placeHouse(p, x, y, z, ry, o = {}) {
+  const E = !o.pur && ERSATZ.get(`haus@${Math.round(x)},${Math.round(y)},${Math.round(z)}`); if (E) { let r; ohne(() => { r = placeHouse(p, x, y, z, ry, { ...o, pur: 1 }); }); ruhe(() => E(p, x, y, z, ry)); return r; }
   const { kind, style, n, w, d, k, jet } = p, st = { fach: [2, pick(C.walls)], misch: [11, pick(C.walls)], putz: [rnd() < .5 ? 11 : 2, pick(C.walls)], stein: [rnd() < .5 ? 12 : 1, pick(['#d9c6a6', '#cdb793', '#e2d6c2', '#c4b8a8'])], ziegel: [7, pick(C.brick)], holz: [4, pick(C.clad)] }[style];
   const roof = pick(C.roofs), rm = { '#69748c': 8, '#737f98': 8, '#5f6a72': 8, '#857b92': 8, '#5a9a96': 10, '#d0a24c': rnd() < .6 ? 9 : 3 }[roof] ?? 3, clad = style === 'misch' ? pick(C.clad) : 0, r0 = rnd(), g0 = style === 'putz' ? (r0 < .6 ? 'wall' : C.stone) : r0 < .5 ? C.stone : pick(['#ecc98f', '#e0bb82', '#f5dfb4', '#e9dcc4']), pat = pick([20, 20, 20, 21, 21, 23, rnd() < .25 ? 22 : 20]);
   newObj('haus', { fach: 'Fachwerkhaus', misch: 'Putzhaus mit Holzgiebel', putz: 'Putzhaus', stein: 'Steinhaus', ziegel: 'Ziegelhaus', holz: 'Holzhaus' }[style], x, y, z); setLook(rm, ...st); const B = { roof, g0, style, jet, clad, shut: rnd() < .7 ? pick(C.shut) : 0, dc: rnd() < .55 ? C.door : pick(C.shut), box: 1, k, d, pat, back: o.back, laden: o.laden, quoin: style === 'putz' ? rnd() < .55 : g0 !== C.stone && style === 'fach' }; push(x, y, z, ry); let r, top;

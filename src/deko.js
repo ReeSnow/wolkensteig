@@ -2,7 +2,7 @@
 // Eintrag: [Name, Farbe a, Farbe b, Gruppe, Breite, Höhe, { fest, licht, bild }, zeichnen(a, b)]
 import * as THREE from 'three';
 const PI = Math.PI, TAU = PI * 2, WOOD = 4, STONE = 5, METAL = 6, FLAT = 11, GOLD = '#dba63f', IRON = '#5a565e', BR = '#8a5a3a', BR2 = '#a8744a', SEIL = '#cbb489', WASSER = '#6fbcc0', STEIN = ['#b4aea6', '#a5a19c', '#c0b9ac', '#9b999a'];
-export function deko(U, N) {
+export function deko(U, N, aus = {}) {
   const { H, mit, kip, misch, hell, dunkel, laterne, stab, stroh, zuf, dreh, ton, rad, korb, henkel, kerze } = U, { add, box, cyl, tor, leaf, strang, memo, licht, SP, r, GREEN, vine } = H, { ei, bx, GEM, flakon, fisch, krauttopf, bienenkorb, buch, stapel, beutel } = N;
   // ---- Grobes, dickes Holz mit Nägeln und Bändern
   const nagG = () => memo('nag', () => new THREE.CylinderGeometry(.8, 1, .7, 7)), nagel = (x, y, z, rx = PI / 2, rz = 0, R = .022) => add(nagG(), '#8f8d92', METAL, x, y, z, rx, 0, rz, R);
@@ -29,6 +29,7 @@ export function deko(U, N) {
   const kessel = (y, s, c, inh) => { add(dreh('kes', [[0, 0], [.16, .02], [.29, .12], [.34, .28], [.3, .44], [.25, .5], [.29, .55], [.285, .575], [.24, .555], [.22, .5], [0, .47]], 18), c, METAL, 0, y, 0, 0, 0, 0, s); if (inh) cyl(.225 * s, .225 * s, .01, 0, y + .505 * s, 0, inh, FLAT, 16); };
 
   const L = 'lager', G = 'garten', M = 'moebel', W = 'werk';
+  Object.assign(aus, { nagel, reif, bottich, eimer, palette, holzkiste: kiste, fuell, kuerbis, blume, blatt, feuer, karre });
   return {
     // ---- Fässer, Kisten, Vorräte
     fass: ['Fass', '#b0683c', IRON, L, .8, .95, { fest: [[0, 0, .33, .33, .9]] }, (a, b) => fass(1, a, { band: b })],

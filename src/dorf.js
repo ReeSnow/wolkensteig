@@ -2,9 +2,10 @@
 // Läuft nach der übrigen Stadt, damit sich dort kein Zufallswert verschiebt.
 import * as THREE from 'three';
 import { C } from './kit.js';
-import { height, rnd, reseed, noise, inCleft, ebne, ZONEN, lerp } from './terrain.js';
+import { ruhe, height, rnd, reseed, noise, inCleft, ebne, ZONEN, lerp } from './terrain.js';
 import { LEDGES, TAU, cleftY, addWay, wayDist } from './layout.js';
-import { S, G, IVY, leafGroup, part, newObj, noObj, local, makeHouse, placeHouse, solid, colliders, CH, ivyC, BX, fine, archG, OBJS } from './house.js';
+import { S, G, IVY, leafGroup, part, newObj, noObj, local, makeHouse, placeHouse, solid, colliders, CH, ivyC, BX, fine, archG, OBJS, ohne } from './house.js';
+import { ladenhaus } from './laeden.js';
 export const DORF = { x: 0, z: 208, y: 19.5, r: 27 }, STUFE = { zc: 150.4, a: 7.6, b: 8.2, h: 1.5, y0: 22.3, y1: 36.06 };
 export const boeden = { p: [], n: [] };                              // Steinpflaster der ergänzten Plattformen (Bodenmaterial)
 export const imDorf = (x, z, r = 40) => Math.hypot(x - DORF.x, z - DORF.z) < r;
@@ -74,9 +75,13 @@ const LADEN = [
   { n: 'Spielzeugladen', c: ['#5fae9a', '#ffe08a'], a: (x, y, z, i) => i % 2 ? S.ball(.1, x, y + .1, z, ['#e0604a', '#5f8fd0', '#f0c04a'][i % 3], 1, 1) : S.box(.15, .15, .15, x, y, z, ['#f0a040', '#8ac07a', '#d07ab0'][i % 3], .4), z() { S.add(new THREE.ConeGeometry(.3, .36, 14), '#e0604a', 0, -.12, 0, Math.PI); S.cyl(.31, .31, .07, 0, .05, 0, '#ffe08a', 14); S.cyl(.12, .28, .12, 0, .12, 0, '#5f8fd0', 14); S.cyl(.03, .03, .2, 0, .22, 0, C.wood, 6); } },
   { n: 'Laternenmacher', c: ['#d9772f', '#46517f'], a: (x, y, z, i) => { S.cyl(.07, .08, .03, x, y, z, C.iron, 6); G.cyl(.065, .055, .14, x, y + .03, z, ['#ffd98a', '#ffc0a0', '#d8e88a'][i % 3], 6); S.add(new THREE.ConeGeometry(.09, .09, 6), C.iron, x, y + .21, z); }, z() { S.cyl(.2, .23, .05, 0, -.3, 0, C.iron, 6); G.cyl(.21, .16, .4, 0, -.25, 0, '#ffd98a', 6); S.add(new THREE.ConeGeometry(.29, .24, 6), C.iron, 0, .27, 0); } },
 ];
+// Welches Geschäft heute in welchem Haus steckt; ohne Eintrag ist es ein normales Wohnhaus (Notizen 10 bis 25)
+const ART = { 'Bäckerei': 'baeckerei', 'Blumenladen': 'blumen', 'Buchladen': 'apotheke', 'Teeladen': 'tee', 'Schneiderei': 'schneider', 'Krämerladen': 'gemuese', 'Kerzenzieher': 'kerzen', 'Käserei': 'kaeserei', 'Karten und Kompasse': 'druckerei', 'Töpferei': 'kraeutertee', 'Zuckerbäcker': 'konditorei', 'Hutmacher': 'hut', 'Laternenmacher': 'laternen' };
 function laden(L, phi, w, i) {
   const { x: X, z: Z, y } = DORF, p = makeHouse({ h: .1, n: [2, 2, 3, 2, 2, 1, 2][i % 7], kind: ['gable', 'eave', 'gable', 'hip', 'gable'][i % 5], style: ['fach', 'putz', 'stein', 'misch', 'putz', 'ziegel', 'fach'][i % 7] }); p.w = w; p.d = 5.4 + (i % 3) * .35; if (p.kind === 'eave') p.k = 1.35; const q = DORF.r - .1 + p.d / 2, x = X + Math.sin(phi) * q, z = Z + Math.cos(phi) * q, ry = phi + Math.PI, id = OBJS.length;
-  placeHouse(p, x, y, z, ry, { back: 1, balc: i % 4 === 1, laden: 1 }); const O = OBJS[id]; O.name = L.n; S.obj = G.obj = id; S.push(x, y, z, ry); G.push(x, y, z, ry); const f = p.d / 2, W = w - .9, [c1, c2] = L.c;
+  const art = ART[L.n]; if (art) { ohne(alt); ruhe(() => ladenhaus(art, x, y, z, ry, w, p.d, { seite: i % 2 ? 1 : -1 })); return; } placeHouse(p, x, y, z, ry, { back: 1, balc: i % 4 === 1, laden: 1 }); { const O = OBJS[id], n = O.name, k = O.parts?.length; ohne(waren); O.name = n; if (O.parts) O.parts.length = k; } return;
+  function alt() { placeHouse(p, x, y, z, ry, { back: 1, balc: i % 4 === 1, laden: 1 }); waren(); }
+  function waren() { const O = OBJS[id]; O.name = L.n; S.obj = G.obj = id; S.push(x, y, z, ry); G.push(x, y, z, ry); const f = p.d / 2, W = w - .9, [c1, c2] = L.c;
   // Gestreifte Markise mit Bogenrand
   part('vordach', W, 1, [0, 2.3, f + .9], () => { const n = Math.round(W / .42), b = W / n, D = 1.55; for (let k = 0; k < n; k++) { const u = (k + .5) * b - W / 2, c = k % 2 ? c2 : c1; S.add(BX, c, u, 2.96, f + .12 + D / 2, .36, 0, 0, b * 1.005, .05, D / Math.cos(.36)); S.box(b * 1.005, .2, .045, u, 2.49, f + .12 + D, c); S.add(new THREE.CylinderGeometry(b / 2, b / 2, .045, 10, 1, false, Math.PI / 2, Math.PI), c, u, 2.5, f + .12 + D, -Math.PI / 2, 0, 0); } S.box(W + .1, .1, .12, 0, 3.2, f + .1, C.beam); for (const s of [-1, 1]) S.add(BX, C.iron, s * W / 2, 2.62, f + .85, .05, 0, 0, .04, .04, 1.6); });
   // Ausleger mit dem Zeichen des Geschäfts
@@ -85,7 +90,7 @@ function laden(L, phi, w, i) {
   const t = O.parts.find(e => e.kind === 'tuer'), inv = new THREE.Matrix4().copy(S.m).invert(), T = new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(t.m).premultiply(inv)), side = T.x > 0 ? -1 : 1, ax = side * w * .25, aw = Math.min(2.5, w * .42);
   fine(() => { for (const [k, yb, zb] of [[0, .36, 1.02], [1, .72, .52]]) { S.box(aw, .07, .5, ax, yb, f + zb, C.wood); S.box(aw, .16, .04, ax, yb + .05, f + zb + .24, C.beam); for (const s of [-1, 1]) { S.box(.04, .16, .5, ax + s * aw / 2, yb + .05, f + zb, C.beam); S.box(.07, yb, .07, ax + s * (aw / 2 - .1), 0, f + zb + .14, C.beam); } const m = Math.round(aw / .27); for (let u = 0; u < m; u++) for (const v of [-.1, .11]) L.a(ax + ((u + .5) / m - .5) * (aw - .1) + v * .2, yb + .07, f + zb + v, u + k * 2 + (v > 0 ? 1 : 0)); } });
   const bx = -side * (w / 2 - .3); if (i % 3 !== 1) { S.cyl(.3, .26, .72, bx, 0, f + .5, C.wood, 10); fine(() => { S.cyl(.315, .315, .06, bx, .14, f + .5, C.iron, 10); S.cyl(.315, .315, .06, bx, .5, f + .5, C.iron, 10); }); }
-  S.pop(); G.pop(); noObj(); const [cx, cz] = local(x, z, ry, ax, f + .8); solid({ x: cx, z: cz, hw: aw / 2, hd: .5, ry, top: y + .8, bot: y - 1, obj: id });
+  S.pop(); G.pop(); noObj(); const [cx, cz] = local(x, z, ry, ax, f + .8); solid({ x: cx, z: cz, hw: aw / 2, hd: .5, ry, top: y + .8, bot: y - 1, obj: id }); }
 }
 export function dorfplatz({ lantern, trees, bushes, spikes, rocks }) {
   const { x: X, z: Z, y: Y } = DORF, P = (phi, r) => [X + Math.sin(phi) * r, Z + Math.cos(phi) * r]; ZONEN.push({ x: X, z: Z, r: DORF.r + .4, i: 5 }); ebne(X, Z, Y, 30.5, 39);

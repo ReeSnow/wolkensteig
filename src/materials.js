@@ -26,11 +26,11 @@ export const selU = { value: -1 }, timeU = { value: 0 };
 export function surface(o = {}, trocken) {                             // trocken: nimmt weder Schnee noch Nässe an (Figuren)
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, ...o });
   m.onBeforeCompile = s => { s.uniforms.ovT = { value: ovT }; s.uniforms.ptT = { value: partT }; s.uniforms.sel = selU; s.uniforms.tm = timeU; s.uniforms.nac = nacht; suni(s); if (trocken) { s.uniforms.sno = { value: 0 }; s.uniforms.wet = { value: 0 }; }
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 mt;uniform highp sampler2D ovT,ptT;varying vec3 vMt;varying vec3 vWp;varying vec4 vOv;varying float vOb;varying float vPt;').replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 mt;uniform highp sampler2D ovT,ptT;varying vec3 vMt;varying vec3 vWp;varying vec4 vOv;varying float vOb;varying float vPt;varying float vIn;').replace('#include <begin_vertex>', `#include <begin_vertex>
 vPt=floor(color.a*255.+.5);
-${ROW}vMt=vec3(mt.xy/256.,mt.z-sl*256.);vOb=mt.w;vOv=ovr;vWp=(modelMatrix*vec4(transformed,1.)).xyz;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMt;varying vec3 vWp;varying vec4 vOv;varying float vOb;varying float vPt;uniform float sel,tm,nac;float gEm=1.;' + SU + NOISE)
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance*=gEm;if(vMt.z>33.5&&vMt.z<34.5)totalEmissiveRadiance=diffuseColor.rgb*(.2+.95*nac);if(vMt.z>34.5&&vMt.z<35.5)totalEmissiveRadiance=diffuseColor.rgb*(.75+.6*nac);if(sel>.5&&abs(vOb-sel)<.5)totalEmissiveRadiance+=vec3(.5,.32,.05)*(.55+.35*sin(tm*4.));')
+${ROW}vMt=vec3(mt.xy/256.,mt.z-sl*256.);vOb=mt.w;vOv=ovr;vIn=step(abs(sl-11.),.5);vWp=(modelMatrix*vec4(transformed,1.)).xyz;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMt;varying vec3 vWp;varying vec4 vOv;varying float vOb;varying float vPt;varying float vIn;uniform float sel,tm,nac;float gEm=1.;' + SU + NOISE)
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance*=gEm;if(vMt.z>33.5&&vMt.z<34.5)totalEmissiveRadiance=diffuseColor.rgb*(.2+.95*nac);if(vMt.z>34.5&&vMt.z<35.5)totalEmissiveRadiance=diffuseColor.rgb*(.75+.6*nac);totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.8,.52)*vIn*(.3+.5*nac);if(sel>.5&&abs(vOb-sel)<.5)totalEmissiveRadiance+=vec3(.5,.32,.05)*(.55+.35*sin(tm*4.));')
       .replace('#include <color_fragment>', `#include <color_fragment>
 if(vOv.a>.001&&vOv.r+vOv.g+vOv.b>.001)diffuseColor.rgb=vOv.rgb;
 float bh=0.;{vec2 u=vMt.xy;int id=int(vMt.z+.5);int om=int(vOv.a*255.+.5)-1;if(om>0)id=om;float px=length(fwidth(u)),k=1.-smoothstep(.06,.3,px),kb=1.-smoothstep(.004,.045,px),aa=px*.9;vec3 c=diffuseColor.rgb;float n=fbm(u*1.3),g=fbm(u*6.);
