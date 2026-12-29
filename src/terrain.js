@@ -4,7 +4,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 export const lerp = (a, b, t) => a + (b - a) * t;
 let seed = 7; export const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-export const reseed = n => { seed = n; };                             // jeder Bauabschnitt hat seinen eigenen Zufall: Änderungen verschieben die übrige Stadt nicht
+export const reseed = n => { seed = n; }, ruhe = fn => { const s = seed; fn(); seed = s; };   // ruhe: ohne den Zufall weiterzudrehen. Jeder Bauabschnitt hat seinen eigenen Zufall: Änderungen verschieben die übrige Stadt nicht
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 export function noise(x, y) { const i = Math.floor(x), j = Math.floor(y), u = ss(0, 1, x - i), v = ss(0, 1, y - j); return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v) * 2 - 1; }
 export const inCleft = (x, z, m = 0) => { const rho = Math.hypot(x, z); if (rho < 42 || rho > 131) return null; for (const c of CLEFTS) if (Math.abs(cleftOff(c, x, z)) < c.w + m) return c; return null; };
@@ -42,7 +42,8 @@ function raw(x, z, fine) {
   return h;
 }
 export const inPool = (x, z) => CLEFTS.some(c => Math.hypot(x - Math.sin(c.th) * 134, z - Math.cos(c.th) * 134) < 8.5);
-export function isPath(x, z) { for (const l of ledgesAt(x, z)) { const d = Math.hypot(x - l.x, z - l.z); if (d < l.r * (l.flat || l.foot ? .94 : .76)) return true; } return street(x, z) < 0 && !inPool(x, z); }
+export const ZONEN = [];                                              // gepflasterte Plätze mit grüner Mitte, nachträglich angelegt
+export function isPath(x, z) { for (const q of ZONEN) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r) return d > q.i; } for (const l of ledgesAt(x, z)) { const d = Math.hypot(x - l.x, z - l.z); if (d < l.r * (l.flat || l.foot ? .94 : .76)) return true; } return street(x, z) < 0 && !inPool(x, z); }
 class Patch {
   constructor(x0, z0, nx, nz, cell, fine) { Object.assign(this, { x0, z0, nx, nz, cell, fine }); this.H = new Float32Array((nx + 1) * (nz + 1)); for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) this.H[j * (nx + 1) + i] = raw(x0 + i * cell, z0 + j * cell, fine); }
   has(x, z) { return x >= this.x0 && z >= this.z0 && x < this.x0 + this.nx * this.cell && z < this.z0 + this.nz * this.cell; }
@@ -57,5 +58,6 @@ class Patch {
   }
 }
 export const PA = new Patch(-240, -240, 400, 400, 1.2, true), PB = new Patch(-120, 240, 120, 170, 2, true), PC = new Patch(-880, -880, 220, 220, 8, false);
+export function ebne(x, z, y, r0, r1) { for (const p of [PA, PB]) for (let j = 0; j <= p.nz; j++) for (let i = 0; i <= p.nx; i++) { const d = Math.hypot(p.x0 + i * p.cell - x, p.z0 + j * p.cell - z), k = j * (p.nx + 1) + i; if (d < r1) p.H[k] = lerp(y, p.H[k], ss(r0, r1, d)); } }
 export const height = (x, z) => PA.has(x, z) ? PA.at(x, z) : PB.has(x, z) ? PB.at(x, z) : PC.at(x, z);
 export const coarseSkip = (x, z, c) => (x >= -240 && x + c <= 240 && z >= -240 && z + c <= 240) || (x >= -120 && x + c <= 120 && z >= 240 && z + c <= 580);
