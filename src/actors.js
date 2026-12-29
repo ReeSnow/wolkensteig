@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Batch, C } from './kit.js';
 import { surface } from './materials.js';
-const shared = surface();
+const shared = surface({}, true);
 const mk = fn => { const b = new Batch(); fn(b); const m = b.mesh(shared); m.castShadow = true; return m; };
 export function person({ coat = '#4a6a6c', skin = '#dba582', hair = '#7a4a30', hat = 'bowler', scarf = C.coral, legs = '#5a4a3c', dress = false } = {}) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
@@ -27,21 +27,4 @@ export const wingMat = new THREE.MeshBasicMaterial({ vertexColors: true });
 export function wings() {
   const m = mk(b => { for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) { const sh = new THREE.BufferGeometry(); const a = i * .3, c = (i + 1) * .3, r = 3.4 - i * .28, r2 = 3.4 - (i + 1) * .28; const v = [0, 0, .4, s * Math.cos(a) * r, .35, .5 - Math.sin(a) * r, s * Math.cos(c) * r2, .3, .5 - Math.sin(c) * r2]; sh.setAttribute('position', new THREE.Float32BufferAttribute([...v, ...v.slice(3, 6), ...v.slice(0, 3), ...v.slice(6)], 3)); b.add(sh, i % 2 ? '#e6dcc4' : C.coral, 0, 0, 0); const len = r; b.add(new THREE.CylinderGeometry(.035, .05, len, 4), C.brass, s * Math.cos(a) * r / 2, .19, .45 - Math.sin(a) * r / 2, Math.PI / 2, 0, -s * (Math.PI / 2 - a) , 1); } } b.box(.35, .5, .3, 0, -.45, .1, C.brass); });
   m.material = wingMat; return m;
-}
-export function airship(c1, c2, s = 1) {
-  const g = new THREE.Group();
-  g.add(mk(b => {
-    const n = 12, pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new THREE.Vector2(Math.max(.02, Math.pow(Math.sin(Math.PI * Math.pow(t, .85)), .72)) * 3.6, (t - .5) * 17)); }
-    for (let i = 0; i < n; i++) b.add(new THREE.LatheGeometry(pts, 3, i / n * 6.2832, 6.2832 / n), i % 2 ? c1 : c2, 0, 0, 0, -Math.PI / 2, 0, 0);
-    for (const z of [-5, 0, 4.6]) b.add(new THREE.TorusGeometry(z === 0 ? 3.68 : 3.2, .14, 5, 20), C.brass, 0, 0, z);
-    b.add(new THREE.ConeGeometry(.7, 1.6, 8), C.brass, 0, 0, 9, Math.PI / 2);
-    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; b.push(0, 0, 0); b.add(new THREE.BoxGeometry(.18, 3.4, 3), i % 2 ? C.verdi : c1, Math.sin(a) * 2.6, Math.cos(a) * 2.6, -7.3, 0, 0, -a); b.pop(); }
-    b.box(2, 1.5, 6.4, 0, -5.6, .3, C.wood); b.box(2.3, .22, 6.8, 0, -4.15, .3, C.brass); b.box(1.6, 1, 3, 0, -4, .8, C.cream); b.box(2, .25, 3.5, 0, -3.05, .8, C.verdi);
-    for (let i = 0; i < 4; i++) for (const q of [-1, 1]) { b.add(new THREE.CylinderGeometry(.34, .34, .1, 10), C.brass, q * 1.02, -4.85, -2 + i * 1.5, 0, 0, Math.PI / 2); b.add(new THREE.CylinderGeometry(.25, .25, .14, 10), C.glass, q * 1.03, -4.85, -2 + i * 1.5, 0, 0, Math.PI / 2); }
-    for (const x of [-1, 1]) for (const z of [-2.6, 3]) b.box(.07, 2.4, .07, x, -4.1, z, C.wood);
-    b.add(new THREE.ConeGeometry(1, 2, 4), C.wood, 0, -4.95, 4.4, Math.PI / 2, 0, Math.PI / 4, 1, 1, .9);
-    for (const x of [-1, 1]) { b.box(1.6, .14, .3, x * 1.7, -4.7, -1.8, C.brass); b.add(new THREE.CylinderGeometry(.4, .3, 1.3, 8), C.copper, x * 2.5, -4.6, -1.8, Math.PI / 2); }
-  }));
-  g.props = [-1, 1].map(x => { const p = mk(b => { for (let i = 0; i < 3; i++) b.add(new THREE.BoxGeometry(.3, 1.5, .08), '#ddcfae', Math.sin(i * 2.094) * .75, Math.cos(i * 2.094) * .75, 0, 0, .4, -i * 2.094); b.ball(.2, 0, 0, 0, C.brass); }); p.position.set(x * 2.5, -4.6, -2.6); g.add(p); return p; });
-  g.scale.setScalar(s); return g;
 }

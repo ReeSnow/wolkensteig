@@ -5,7 +5,7 @@ import { height, facing, rnd, reseed, inCleft, inPool, isPath, lerp, noise } fro
 import { LEDGES, CLEFTS, WAYS, addWay, cleftOff, cleftY, face, pol, wrap, wayDist, Hash, TOP, VAL, TAU, GATE, HARB, RINGS, SPOKES, street, passX, WIND } from './layout.js';
 import { S, G, IVY, LEAFG, part, leafGroup, pick, colliders, CH, solid, chimneys, wheels, flags, OBJS, newObj, noObj, local, makeHouse, placeHouse, ivyC, BX, push, pop, fine, G0 } from './house.js';
 import { palace, grand, factory, dome, gate, glass } from './civic.js';
-export { S, G, IVY, LEAFG, colliders, CH, chimneys, wheels, flags, OBJS, glass };
+export { S, G, IVY, LEAFG, colliders, solid, CH, chimneys, wheels, flags, OBJS, glass };
 export const decks = [], DH = new Hash(16), bushes = [], trees = [], rocks = [], stones = [], spikes = [], walls = [], lifts = [], moor = [];
 const hs = [], HS = new Hash(16), addHs = h => { hs.push(h); HS.add(h, Math.hypot(h.hw, h.hd) + 2.5); }, deck = d => { decks.push(d); DH.add(d, Math.hypot(d.hw, d.hd) + 1.5); return d; };
 const wayHit = (x, z, R, lo, hi) => { let hit = false; wayDist(x, z, (d, y, w) => { if (d < R + w.w / 2 && y > lo && y < hi) hit = true; }); return hit; };
