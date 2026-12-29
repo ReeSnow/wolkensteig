@@ -1,6 +1,7 @@
 // Austauschbare Türen und Fenster sowie Schmuck zum Aufstellen. Neue Entwürfe: unten in DOORS, WINDOWS oder DECOR ergänzen.
 import * as THREE from 'three';
 import { Batch, Leaves, C, gearGeo } from './kit.js';
+import { markt } from './markt.js';
 const BX = new THREE.BoxGeometry(1, 1, 1), PI = Math.PI, WOOD = 4, OLD = 19, STONE = 5, METAL = 6, FLAT = 11, CLEAR = 29, GOLD = '#d9a441', IRON = '#4b4245', RUST = '#8a5a3c';
 let S, G, L, q = 7; const r = () => (q = q * 16807 % 2147483647) / 2147483647, cache = new Map(), memo = (k, f) => { let g = cache.get(k); if (!g) cache.set(k, g = f()); return g; };
 const col = {}; const K = c => col[c] ||= new THREE.Color(c); const LV = new THREE.Vector3(), LN = new THREE.Vector3();
@@ -138,7 +139,10 @@ Object.assign(PORTAL, {
     rad(-1.5, 3.42, .12, .52, g, 14); rad(-.72, 3.92, .02, .4, a, 11); rad(1.52, 3.36, .1, .42, a, 12); rad(1, 3.85, .16, .3, g, 9); rad(-1.7, .78, .45, .3, a, 9); rad(1.72, .72, .42, .24, g, 8); cyl(.42, .42, .16, 0, 4.15, 0, a, METAL, 24, PI / 2); G.mat = 34; G.add(new THREE.CircleGeometry(.34, 24), '#fff0c8', 0, 4.15, .09); G.add(new THREE.CircleGeometry(.34, 24), '#fff0c8', 0, 4.15, -.09, 0, PI); G.mat = null; tor(.37, .05, 0, 4.15, .09, g, METAL, PI * 2, 0, 28); bar(0, 4.15, .1, 4.36, .035, .03, .11, d, METAL); bar(0, 4.15, -.19, 4.2, .035, .03, .11, d, METAL); rund(12, (x, y) => box(.03, .03, .02, x * .28, 4.15 + y * .28, .1, d, METAL)); cyl(.02, .09, .4, 0, 4.72, 0, g); } },
 });
 const TOR_Y = { uhr: 5.35 }; export const schildY = d => TOR_Y[d] || 5.15;
-export const BUILD = { portal: PORTAL, laterne: LAMPS, tuer: DOORS, fenster: WINDOWS, schmuck: DECOR };
+// Wagen, Marktstände, Wegweiser und Ortsschilder: siehe markt.js
+const MARKT = markt({ get S() { return S; }, get G() { return G; }, add, box, bar, ball, cyl, tor, ring, fill, glass, symG, leaf, bloom, vine, buschel, strang, memo, licht, SP, flowerbox, r, KOPF, GREEN, ROSE, LAV });
+export const STUECK = MARKT.K, POSTEN = MARKT.POST, ORTSCHILD = MARKT.ORT;
+export const BUILD = { portal: PORTAL, laterne: LAMPS, tuer: DOORS, fenster: WINDOWS, schmuck: DECOR, stueck: STUECK, weg: POSTEN, ort: ORTSCHILD };
 // zeichnet ein Teil in frische Sammler; m = Lage in der Welt
 export function begin() { S = new Batch(); G = new Batch(); L = new Leaves(); return { S, G, L }; }
 export function drawPart(kind, style, w, h, a, b, m, ex) { const d = BUILD[kind]?.[style]; if (!d) return; q = 7; S.stack.length = G.stack.length = 0; if (m) { S.m.fromArray(m); G.m.fromArray(m); } else { S.m.identity(); G.m.identity(); } const sp = S.push, po = S.pop; S.push = (...v) => { Batch.prototype.push.apply(S, v); Batch.prototype.push.apply(G, v); }; S.pop = () => { Batch.prototype.pop.call(S); Batch.prototype.pop.call(G); }; d.f(w, h, a || d.a, b || d.b, ex); S.push = sp; S.pop = po; }
