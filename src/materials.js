@@ -25,7 +25,7 @@ else if(id==2){ // Kalkputz, stellenweise abgeblättert
  vec3 pl=c*(.86+.2*n+.1*g);pl=mix(pl,pl*vec3(.86,.83,.76),smoothstep(.45,.8,vn(u*vec2(2.2,.35)+5.))*.55);c=mix(pl,mix(c*.75,br,.9),p*mix(.6,1.,k));bh=((1.-p)*.045+p*m1*.02+g*.018)*k;}
 else if(id==3){ // Schindeln
  vec2 q=u*vec2(2.3,2.7);float row=floor(q.y);q.x+=mod(row,2.)*.5+h21(vec2(row,1.))*.2;vec2 ce=vec2(floor(q.x),row),f=fract(q);float r=h21(ce);float cut=.1+.1*r+.1*pow(abs(f.x-.5)*2.,2.);float gap=smoothstep(.0,.07+aa*2.,min(f.x,1.-f.x));float lip=smoothstep(cut-.05-aa*2.,cut+.05+aa*2.,f.y);
- vec3 t=c*mix(.74,1.22,r);t=mix(t,t*vec3(1.14,.96,.8),h21(ce+8.)*.6);t*=(.78+.34*(1.-f.y))*(.9+.2*g);t*=mix(.5,1.,lip*gap);t=mix(t,vec3(.33,.37,.2),smoothstep(.6,.78,n)*.5);c=mix(c*.95*(.9+.2*n),t,k);bh=(lip*gap*.05*(1.3-f.y)+r*.02)*k;}
+ vec3 t=c*mix(.74,1.22,r);t=mix(t,t*vec3(1.14,.96,.8),h21(ce+8.)*.6);t*=(.78+.34*(1.-f.y))*(.9+.2*g);t*=mix(.5,1.,lip*gap);t=mix(t,vec3(.33,.37,.2),smoothstep(.52,.74,n)*.6);c=mix(c*.95*(.9+.2*n),t,k);bh=(lip*gap*.05*(1.3-f.y)+r*.02)*k;}
 else if(id==4){ // Holz
  vec2 q=vec2(u.x*3.2,u.y);float b=floor(q.x);float gr=vn(vec2(u.x*26.,u.y*1.3+b*7.));float gap=smoothstep(.0,.05,min(fract(q.x),1.-fract(q.x)));c*=(.78+.3*h21(vec2(b,2.)))*(.8+.35*gr)*mix(.55,1.,mix(1.,gap,k*.8));bh=(gr*.01+gap*.02)*k;}
 else if(id==5){c*=(.86+.2*n)*(.94+.12*g);c=mix(c,c*vec3(.84,.82,.74),smoothstep(.5,.8,vn(u*vec2(3.,.6)))*.4);bh=g*.015*k;}
@@ -40,14 +40,15 @@ export const GRASS = `vec3 grassCol(vec2 p){float a=fbm(p*.045),b=fbm(p*.21+4.);
 export function groundMat() {
   const m = new THREE.MeshLambertMaterial();
   m.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float pathM;varying float vP;varying vec3 vWp;varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=pathM;vWp=position;vWn=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vP;varying vec3 vWp;varying vec3 vWn;' + NOISE + GRASS)
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float pathM;varying float vP;varying float vR;varying vec3 vWp;varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=pathM;vWp=position;vWn=normal;vR=-1.;\n#ifdef USE_INSTANCING\nvWp=(instanceMatrix*vec4(position,1.)).xyz;vWn=normalize(mat3(instanceMatrix)*normal);vR=fract(instanceMatrix[3].x*.37+instanceMatrix[3].z*.71);\n#endif\n');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vP;varying float vR;varying vec3 vWp;varying vec3 vWn;' + NOISE + GRASS)
       .replace('#include <color_fragment>', `float bh=0.;{vec2 p=vWp.xz;vec3 N=normalize(vWn);float px=length(fwidth(vWp)),k=1.-smoothstep(.08,.45,px),n=fbm(p*.5),g=fbm(p*3.);
 vec3 gc=grassCol(p)*(.8+.4*g);
-vec2 w=vec2(vWp.x+.75*vWp.z,vWp.y);vec3 cr=cells(w*vec2(.32,.2)+fbm(w*.3)*1.2),c2=cells(w*vec2(.9,.62)+3.);float st=vn(vec2(w.x*.06,vWp.y*.55+fbm(w*.12)*3.));
-vec3 rc=mix(vec3(.25,.238,.215),vec3(.47,.44,.39),st*.62+cr.y*.38);rc*=.84+.16*smoothstep(.0,.3,cr.x)+.07*c2.y;rc*=.74+.46*fbm(w*vec2(.9,.5));rc=mix(rc,rc*vec3(1.08,.96,.82),vn(w*.09)*.7);float fis=vn(vec2(w.x*.42+vn(w*.3)*1.4,vWp.y*.07));rc*=1.-.5*(1.-smoothstep(.0,.09,abs(fis-.5)))*smoothstep(.3,.6,vn(w*.13+2.));rc*=1.-.3*smoothstep(.55,.85,vn(vec2(w.x*.12,vWp.y*.9+fbm(w*.2)*2.5)))*smoothstep(.35,.6,vn(w*.11+4.));rc=mix(rc,vec3(.25,.28,.13),smoothstep(.52,.75,fbm(w*.23+7.))*.55);
-float gy=smoothstep(.7,.82,N.y+(n-.5)*.18);vec3 c=mix(rc,gc,gy);float kb=1.-smoothstep(.01,.09,px);bh=(1.-gy)*(smoothstep(.0,.35,cr.x)*.12+vn(w*1.4)*.16+vn(vec2(w.x*.25,vWp.y*1.1))*.3+g*.05)*kb;
-float sn=smoothstep(112.,126.,vWp.y+(fbm(p*.09)-.5)*34.)*smoothstep(.42,.62,N.y+(n-.5)*.2);c=mix(c,vec3(.86,.89,.93)*(.92+.1*n),sn);bh*=1.-sn;
+vec2 w=vec2(vWp.x+.75*vWp.z,vWp.y);float R=vR<0.?vn(p*.23):vR;vec2 q=w*vec2(.34,.085)+vec2(vn(w*vec2(.3,.12)),vn(w*.2+4.))*.38;vec3 cr=cells(q),c2=cells(w*vec2(.8,.3)+3.);float up=smoothstep(.35,.85,N.y);
+vec3 rc=mix(vec3(.225,.225,.225),vec3(.4,.385,.35),clamp(cr.y*.45+R*.45+fbm(w*.4)*.35,0.,1.));rc=mix(rc,vec3(.56,.525,.45)*(.82+.3*n),up);
+rc*=mix(1.,vR<0.?.74:.6,(1.-smoothstep(.006,.045+px*.6,cr.x))*(1.-up*.6)*(1.-smoothstep(.25,.9,px)));rc*=1.-.22*(1.-smoothstep(.0,.06+px,c2.x))*k*(1.-up);rc*=.82+.34*fbm(w*vec2(1.6,.8));rc=mix(rc,vec3(.27,.3,.13),smoothstep(.56,.76,fbm(w*.21+7.))*.45);
+float gy=vR<0.?smoothstep(.6,.76,N.y+(n-.5)*.2):smoothstep(.8,.9,N.y)*smoothstep(.36,.48,fbm(p*.5)+(vR-.5)*.3);vec3 c=mix(rc,gc,gy);float kb=1.-smoothstep(.01,.09,px);bh=(1.-gy)*(smoothstep(.0,.12,cr.x)*.12+smoothstep(0.,.1,c2.x)*.03+vn(w*1.4)*.07+g*.05)*kb;
+float sn=smoothstep(166.,184.,vWp.y+(fbm(p*.09)-.5)*34.)*smoothstep(.42,.62,N.y+(n-.5)*.2);c=mix(c,vec3(.86,.89,.93)*(.92+.1*n),sn);bh*=1.-sn;
 float pm=smoothstep(.42,.6,vP+(fbm(p*1.1)-.5)*.42)*step(.7,N.y);vec3 cb=cells(p*1.95);float mo=smoothstep(.02,.2+px*2.,cb.x);vec3 pc=mix(vec3(.4,.36,.29),vec3(.6,.55,.46),cb.y)*(.8+.35*g);vec3 pv=mix(mix(vec3(.24,.23,.13),vec3(.33,.28,.2),n),pc,mo);pv=mix(vec3(.45,.405,.325),pv,k);c=mix(c,pv,pm);bh=mix(bh,(mo*.03+cb.y*.012)*kb,pm);
 diffuseColor.rgb=c;}`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + BUMP);

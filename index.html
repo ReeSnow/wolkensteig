@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Wolkensteig</title>
-<meta name="claude:search" content="Wolkensteig ist der Stil-Prototyp eines gemütlichen 3D-Entdeckerspiels im Browser. Man läuft durch eine verwinkelte Fachwerkstadt an einer steilen Felswand, mit schmalen Treppen, Holzbrücken, Wasserfällen, Windmühlen und einer Burg, im Stil von Steampunk und Mittelalter, gleitet mit Flügeln über Wasserfälle und sieht Luftschiffe vorbeiziehen. Steuerung mit Tastatur, Touch oder Gamepad. Cosy steampunk exploration game, painterly.">
+<meta name="claude:search" content="Wolkensteig ist der Stil-Prototyp eines gemütlichen 3D-Entdeckerspiels im Browser. Man läuft durch eine verwinkelte Fachwerkstadt an einer steilen Felswand, mit schmalen Treppen, Holzbrücken, Wasserfällen, kantigen Felsen und Efeu, auch in Ich-Perspektive, im Stil von Steampunk und Mittelalter, gleitet mit Flügeln über Wasserfälle und sieht Luftschiffe vorbeiziehen. Steuerung mit Tastatur, Touch oder Gamepad. Cosy steampunk exploration game, painterly.">
 <link rel="icon" href="data:,">
 <style>
 @font-face{font-family:Federo;src:url(fonts/federo.woff2) format("woff2");font-display:swap}
@@ -22,8 +22,7 @@ h1{font:400 clamp(44px,8vw,66px)/1 Federo,Georgia,serif;margin:0 0 10px}
 #hud{visibility:hidden}.play #hud{visibility:visible}
 #moods{position:fixed;top:calc(14px + var(--t));right:calc(14px + var(--r));display:flex;padding:8px;gap:4px}
 #moods button{background:none;padding:6px 13px;min-height:44px;border-radius:8px}#moods button[aria-pressed=true]{background:var(--ivory);color:#26362e;font-weight:700}
-#count{position:fixed;top:calc(14px + var(--t));left:calc(14px + var(--l));padding:10px 18px;margin:0}
-#sign{position:fixed;left:50%;top:17%;padding:18px 38px 20px;text-align:center;transform:translate(-50%,-24px);opacity:0;transition:.45s;pointer-events:none;max-width:calc(100vw - 32px)}
+#pov{position:fixed;top:calc(14px + var(--t));left:calc(14px + var(--l));padding:0 20px;min-height:60px}#pov:hover{background:#40564b}
 #sign.on{opacity:1;transform:translate(-50%,0)}#sign b{display:block;font:400 clamp(26px,5vw,38px)/1.1 Federo,Georgia,serif}
 #note,#keys{position:fixed;left:50%;transform:translateX(-50%);margin:0;text-align:center;color:#26362e;background:#f3ecdceb;border-radius:10px;padding:8px 18px;pointer-events:none;width:max-content;max-width:calc(100vw - 32px)}
 #note{bottom:calc(76px + var(--b));opacity:0;transition:opacity .3s}#note.on{opacity:1}#keys{bottom:calc(18px + var(--b))}
@@ -31,17 +30,16 @@ h1{font:400 clamp(44px,8vw,66px)/1 Federo,Georgia,serif;margin:0 0 10px}
 #jump{position:fixed;right:calc(22px + var(--r));bottom:calc(30px + var(--b));width:104px;height:104px;border-radius:50%;line-height:1.15;touch-action:none}
 .touch.play #stick:not([hidden]){display:block;position:fixed;width:116px;height:116px;margin:-58px;border-radius:50%;border:4px solid var(--ivory);background:#34463d55;pointer-events:none}#stick i{position:absolute;inset:30px;border-radius:50%;background:var(--ivory)}
 .touch #note{bottom:calc(150px + var(--b))}
-@media(max-width:600px){#count{padding:10px 14px;font-size:15px;top:calc(82px + var(--t))}#moods{left:14px;right:14px}#moods button{flex:1}#title{left:16px;padding:24px}}
+@media(max-width:600px){#pov{top:calc(82px + var(--t));min-height:48px}#moods{left:14px;right:14px}#moods button{flex:1}#title{left:16px;padding:24px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head><body>
 <canvas id="c" tabindex="0" aria-label="Spielwelt: Bergstadt zum Erkunden"></canvas>
 <main id="title" class="plate"><h1>Wolkensteig</h1><p>Eine Stadt hoch in den Felsen, Luftschiffe am Himmel und ein Paar Flügel auf deinem Rücken.</p><button id="go" disabled>Die Stadt wird gebaut …</button><div id="wait" role="status"></div></main>
-<div id="hud"><p id="count" class="plate">Noch kein Ort entdeckt</p>
+<div id="hud"><button id="pov" class="plate" aria-pressed="false">Ich-Perspektive</button>
 <div id="moods" class="plate" role="group" aria-label="Tageszeit"><button data-mood="tag">Tag</button><button data-mood="gold">Goldstunde</button><button data-mood="abend">Abend</button></div>
-<div id="sign" class="plate" role="status">Entdeckt<b></b></div>
-<p id="note" role="status"></p><p id="keys"><b>WASD</b> gehen, <b>Umschalt</b> rennen, <b>Maus ziehen</b> umsehen, <b>Leertaste</b> springen, in der Luft nochmals: gleiten</p>
+<p id="note" role="status"></p><p id="keys"><b>WASD</b> gehen, <b>Umschalt</b> rennen, <b>Maus ziehen</b> umsehen, <b>Leertaste</b> springen, in der Luft nochmals: gleiten, <b>V</b> Ansicht wechseln</p>
 <div id="stick" hidden><i></i></div><button id="jump" class="plate">Springen,<br>Gleiten</button></div>
 <script type="module" src="src/main.js"></script>
 </body></html>

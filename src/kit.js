@@ -4,7 +4,7 @@ import { rnd } from './terrain.js';
 import { MAT } from './materials.js';
 export const C = { brass: '#b98d42', copper: '#94674c', verdi: '#6f9a86', teal: '#4d7470', coral: '#9c5a47', plum: '#6d5a66', navy: '#44586b', ocher: '#c29a4c',
   cream: '#e9dfcb', trim: '#e6dfd0', stone: '#a39a8a', stone2: '#8f877a', iron: '#46504d', glass: '#5f757c', wood: '#7d6349', beam: '#5a4837',
-  walls: ['#e8dfcd', '#d9c8ab', '#f0ebe0', '#c9b494', '#cfcac0', '#e0d3bb'], roofs: ['#69727a', '#8a5f48', '#756f69', '#58656f'] };
+  walls: ['#ece2cc', '#d9c49c', '#f1ece0', '#cdb68f', '#d3cdc1', '#e6d8bb'], roofs: ['#80503f', '#7d6a4c', '#5b6b79', '#8a5c46', '#6e6a62', '#6d6348'] };
 const MATOF = new Map(); const reg = (id, ...cs) => cs.flat().forEach(c => MATOF.set(c, id));
 reg(MAT.plaster, C.walls); reg(MAT.roof, C.roofs, C.verdi); reg(MAT.stone, C.stone, C.stone2); reg(MAT.wood, C.wood, C.beam); reg(MAT.trim, C.trim, C.cream); reg(MAT.metal, C.brass, C.copper, C.iron);
 export class Batch {
@@ -34,9 +34,12 @@ export class Batch {
   box(w, h, d, x, y, z, col, ry = 0, rz = 0, rx = 0) { this.add(BOX, col, x, y + h / 2, z, rx, ry, rz, w, h, d); }
   cyl(r1, r2, h, x, y, z, col, n = 8, ry = 0) { this.add(new THREE.CylinderGeometry(r1, r2, h, n), col, x, y + h / 2, z, 0, ry); }
   ball(r, x, y, z, col, sy = 1, d = 1) { this.add(new THREE.IcosahedronGeometry(1, d), col, x, y, z, rnd() * 3, rnd() * 3, 0, r, r * sy, r); }
-  mesh(mat) {
-    const g = new THREE.BufferGeometry(), f = (n, a) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, 3));
-    f('position', this.p); f('color', this.c); f('normal', this.n); f('mt', this.u); this.p = this.c = this.n = this.u = null; return new THREE.Mesh(g, mat);
+  mesh(mat, cell = 0) {
+    const mk = (P, C, N, U) => { const g = new THREE.BufferGeometry(), f = (n, a) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, 3)); f('position', P); f('color', C); f('normal', N); f('mt', U); return new THREE.Mesh(g, mat); };
+    if (!cell) { const m = mk(this.p, this.c, this.n, this.u); this.p = this.c = this.n = this.u = null; return m; }
+    const L = new Map(), p = this.p; for (let i = 0; i < p.length; i += 9) { const k = Math.floor(p[i] / cell) * 999 + Math.floor(p[i + 2] / cell); let l = L.get(k); if (!l) L.set(k, l = []); l.push(i); }
+    const G = new THREE.Group(); for (const l of L.values()) { const o = [this.p, this.c, this.n, this.u].map(a => { const r = new Float32Array(l.length * 9); l.forEach((i, j) => { for (let q = 0; q < 9; q++) r[j * 9 + q] = a[i + q]; }); return r; }); const m = mk(...o); m.castShadow = m.receiveShadow = true; G.add(m); }
+    this.p = this.c = this.n = this.u = null; return G;
   }
 }
 const BOX = new THREE.BoxGeometry(1, 1, 1);
