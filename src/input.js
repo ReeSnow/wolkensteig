@@ -3,9 +3,10 @@ export function createInput(canvas, ui) {
   const keys = new Set(), out = { x: 0, y: 0, lx: 0, ly: 0, zoom: 0, run: false, jump: false, used: 'keys' };
   let jumpQ = false, padJ = false, viewQ = false, padV = false, drag = null, stick = null;
   const map = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run' };
-  addEventListener('keydown', e => { if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return; if (e.code === 'Space') { if (!e.repeat) jumpQ = true; e.preventDefault(); } if (e.code === 'KeyV' && !e.repeat) viewQ = true; if (map[e.code]) { keys.add(map[e.code]); out.used = 'keys'; e.preventDefault(); } });
+  addEventListener('keydown', e => { if (e.target.matches?.('input,textarea,select') || e.ctrlKey || e.metaKey) return; if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return; if (e.code === 'Space') { if (!e.repeat) jumpQ = true; e.preventDefault(); } if (e.code === 'KeyV' && !e.repeat) viewQ = true; if (map[e.code]) { keys.add(map[e.code]); out.used = 'keys'; e.preventDefault(); } });
   addEventListener('keyup', e => keys.delete(map[e.code])); addEventListener('blur', () => keys.clear());
-  canvas.addEventListener('pointerdown', e => {
+  let tap = null; canvas.addEventListener('pointerdown', e => {
+    tap = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
     if (e.pointerType === 'touch') { out.used = 'touch'; ui.touch(); }
     if (e.pointerType === 'mouse' && ui.pov() && !document.pointerLockElement) { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch {} }
     try { canvas.setPointerCapture(e.pointerId); } catch {}
@@ -16,7 +17,7 @@ export function createInput(canvas, ui) {
     if (drag?.id === e.pointerId) { out.lx += (e.clientX - drag.x) * .005; out.ly += (e.clientY - drag.y) * .004; drag.x = e.clientX; drag.y = e.clientY; }
   });
   document.addEventListener('mousemove', e => { if (document.pointerLockElement === canvas) { out.lx += e.movementX * .0024; out.ly += e.movementY * .0022; drag = null; } });
-  const up = e => { if (stick?.id === e.pointerId) { stick = null; ui.stick(null); } if (drag?.id === e.pointerId) drag = null; };
+  const up = e => { if (tap && tap.id === e.pointerId && e.type === 'pointerup' && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 7 && performance.now() - tap.t < 450) ui.click(e.clientX, e.clientY); if (tap?.id === e.pointerId) tap = null; if (stick?.id === e.pointerId) { stick = null; ui.stick(null); } if (drag?.id === e.pointerId) drag = null; };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', e => { out.zoom += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
   const dz = v => Math.abs(v) < .16 ? 0 : v;
