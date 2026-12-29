@@ -160,8 +160,8 @@ const ang = a => Math.atan2(Math.sin(a), Math.cos(a));
 function rescue(msg) { Object.assign(P, { x: safe.x, y: safe.y + 5, z: safe.z, vx: 0, vy: 0, vz: 0, glide: false, ground: false, sp: 0 }); note(msg); }
 function move(dt, I) {
   if (reise.flug) { if (frei) setFrei(false, 1); camYaw += reise.fahre(dt, I, camYaw); return; }
-  if (frei) {                                                          // Freiflug zum Anschauen: in Blickrichtung, durch alles hindurch
-    const k = Math.cos(camPitch), h = Math.max(-1, Math.min(1, I.hoch)), v = I.schnell ? 70 : 22, q = 1 - Math.exp(-dt * 7), fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), wx = (fx * k * I.y - fz * I.x) * v, wy = (-Math.sin(camPitch) * I.y + h) * v, wz = (fz * k * I.y + fx * I.x) * v; P.vx = lerp(P.vx, wx, q); P.vy = lerp(P.vy, wy, q); P.vz = lerp(P.vz, wz, q);
+  if (frei) {                                                          // Freiflug zum Anschauen: waagrecht, auf und ab nur mit den Tasten, durch alles hindurch
+    const h = Math.max(-1, Math.min(1, I.hoch)), v = I.schnell ? 70 : 22, q = 1 - Math.exp(-dt * 7), fx = -Math.sin(camYaw), fz = -Math.cos(camYaw), wx = (fx * I.y - fz * I.x) * v, wy = h * (I.schnell ? 45 : 20), wz = (fz * I.y + fx * I.x) * v; P.vx = lerp(P.vx, wx, q); P.vy = lerp(P.vy, wy, q); P.vz = lerp(P.vz, wz, q);
     P.x += P.vx * dt; P.y += P.vy * dt; P.z += P.vz * dt; const r = Math.hypot(P.x, P.z); if (r > 900) { P.x *= 900 / r; P.z *= 900 / r; } P.y = Math.min(420, Math.max(P.y, height(P.x, P.z) + .3, LAKE + .5)); P.sp = Math.hypot(P.vx, P.vz); if (P.sp > 1) P.dir += ang(Math.atan2(P.vx, P.vz) - P.dir) * (1 - Math.exp(-dt * 6)); P.ground = false; P.glide = false; P.bank = 0; return; }
   const mag = Math.hypot(I.x, I.y);
   if (I.jump) { if (P.ground) { P.vy = 8.6; P.ground = false; } else { P.glide = !P.glide; if (P.glide) { P.sp = Math.max(P.sp, 9); P.vy = Math.max(P.vy, 1.5); hint('glide'); } } }
@@ -170,7 +170,7 @@ function move(dt, I) {
   if (P.glide) {
     P.bank = lerp(P.bank, I.x, 1 - Math.exp(-dt * 4)); P.dir -= P.bank * dt * 1.55;
     P.sp = lerp(P.sp, I.run ? 21 : 13 + I.y * 4, 1 - Math.exp(-dt * 1.4));
-    P.vy = lerp(P.vy, (I.run ? -5 : -2.1 - I.y * 2.4) + up, 1 - Math.exp(-dt * 2));
+    P.vy = lerp(P.vy, (I.hoch < 0 ? -6.5 : -2.1 - I.y * 2.4) + up, 1 - Math.exp(-dt * 2));
     P.vx = Math.sin(P.dir) * P.sp; P.vz = Math.cos(P.dir) * P.sp;
   } else {
     P.bank = lerp(P.bank, 0, .2); const want = mag * (I.run ? (pov ? 8.5 : 11) : pov ? 4.6 : 6.2); P.sp = lerp(P.sp, want, 1 - Math.exp(-dt * 10));
@@ -188,7 +188,7 @@ function move(dt, I) {
 }
 const camP = new THREE.Vector3(), camT = new THREE.Vector3();
 function blocked(x, y, z) { if (y < height(x, z) + .5) return true; for (const c of CH.at(x, z)) if (c.tree) { if (y > c.top - 1.7 && y < c.top + 2.6 && Math.hypot(x - c.x, z - c.z) < 1.7) return true; } else if (c.hw > .5 && y < (c.roof ?? c.top - 1) && y > c.bot) { const q = loc(c, x, z), m = c.eave && y > c.eave ? 2 : .35; if (Math.abs(q[0]) < c.hw + m && Math.abs(q[1]) < c.hd + m + (m > 1 ? .6 : 0)) return true; } return false; }
-let frei = false; function setFrei(v, still) { if (v && reise.flug) return note('Während der Reise geht das nicht. Überspringe den Flug oder warte, bis du angekommen bist.'); frei = v; const b = $('#frei'); b.setAttribute('aria-pressed', v); document.body.classList.toggle('frei', v); if (v) { P.y += .6; note(input.last === 'touch' ? 'Freiflug: Du fliegst dorthin, wohin du schaust. Mit den Knöpfen rechts geht es auf und ab.' : 'Freiflug: WASD in Blickrichtung, Leertaste hoch, Umschalt runter, C schnell, F beendet.'); } else { P.vy = Math.min(0, P.vy); P.vx = P.vz = 0; P.sp = 0; if (!still) note('Freiflug beendet.'); } }
+let frei = false; function setFrei(v, still) { if (v && reise.flug) return note('Während der Reise geht das nicht. Überspringe den Flug oder warte, bis du angekommen bist.'); frei = v; const b = $('#frei'); b.setAttribute('aria-pressed', v); document.body.classList.toggle('frei', v); if (v) { P.y += .6; note(input.last === 'touch' ? 'Freiflug: Du bleibst auf deiner Höhe. Mit den Knöpfen rechts geht es auf und ab.' : 'Freiflug: WASD fliegen, Leertaste hoch, Strg oder C runter, Umschalt schnell, F beendet.'); } else { P.vy = Math.min(0, P.vy); P.vx = P.vz = 0; P.sp = 0; if (!still) note('Freiflug beendet.'); } }
 let camCur = 9, pov = false; const EYE = 1.72;
 function setPov(v) { pov = v; size(); if (v) { camYaw = P.dir + Math.PI; camPitch = .02; } else { camPitch = .2; camD = Math.max(camD, 7); if (document.pointerLockElement) document.exitPointerLock(); } $('#pov').textContent = v ? 'Von aussen' : 'Ich-Perspektive'; $('#pov').setAttribute('aria-pressed', v); }
 function camera(dt, I, t) {
@@ -209,7 +209,7 @@ function mood(n) { himmel.set({ h: { tag: 12.5, gold: 17.5, abend: 20.4, nacht: 
 
 // ---- Oberfläche ----
 let nT = 0; function note(t) { $('#note').textContent = t; $('#note').classList.add('on'); clearTimeout(nT); nT = setTimeout(() => $('#note').classList.remove('on'), 4600); }
-const hinted = {}; function hint(k) { if (hinted[k]) return; hinted[k] = 1; note(k === 'kanal' ? 'Du bist im Windkanal. Er trägt dich um den Berg nach oben. Lenke kräftig, um ihn zu verlassen.' : input.last === 'touch' ? 'Links und rechts lenken, nach vorn sinkst du schneller. Lichtwirbel tragen dich nach oben.' : 'A und D lenken, W sinkt schneller, S bremst. Lichtwirbel tragen dich nach oben.'); }
+const hinted = {}; function hint(k) { if (hinted[k]) return; hinted[k] = 1; note(k === 'kanal' ? 'Du bist im Windkanal. Er trägt dich um den Berg nach oben. Lenke kräftig, um ihn zu verlassen.' : input.last === 'touch' ? 'Links und rechts lenken, nach vorn sinkst du schneller. Lichtwirbel tragen dich nach oben.' : 'A und D lenken, Strg oder C sinkt schneller, Umschalt gleitet schneller, S bremst. Lichtwirbel tragen dich nach oben.'); }
 // ---- Werkzeuge ----
 
 function goto(p) { Object.assign(P, { x: p.x, z: p.z, vx: 0, vy: 0, vz: 0, sp: 0, glide: false, ground: true, dir: p.dir }); P.y = groundAt(P.x, P.z, p.y ?? height(P.x, P.z) + 1); camYaw = p.dir + Math.PI; camPitch = pov ? .02 : .18; lookT = T; }
@@ -223,7 +223,7 @@ const editor = createEditor({ places, docks: () => { try { return reise.docks; }
 const reise = createReise({ sitze: [{ h: 'elysion', name: 'Königspalast', x: 0, y: TOP, z: 0, palast: 1 }, ...adel.filter(a => a.name === 'Adelshaus' && a.haus).map(a => ({ h: a.haus, name: 'Adelshaus', x: a.x, y: a.y, z: a.z }))], bildW: h => atelier.pics.wappen(h), scene, surf, glow: glowMat, moor, LEDGES, DH, CH, height, P, note, ships, offen: () => editor.isOpen(), kamera: (an, d) => { if (d) camYaw += d; if (an && !pov) { camD = Math.max(camD, 13); camPitch = Math.min(camPitch, .16); } lookT = T; } }); reise.setSprung(p => { goto(p); if (!pov) { camYaw = p.dir + Math.PI + .5; camD = 15; camPitch = .12; } safe = { x: P.x, y: P.y, z: P.z }; }); editor.neu();
 // Name eines Ortes einblenden, wenn man ihn betritt
 let ortHier = null; function ortGruss() { if (!playing || editor.isOpen() || reise.flug) return; let b = null, q = 13; for (const e of editor.orte()) { const d = Math.hypot(e.x - P.x, e.z - P.z) + Math.max(0, Math.abs(e.y - P.y) - 3) * 3; if (d < (e.id === ortHier ? 20 : q)) { q = Math.min(q, d); b = e; } } if (b?.id !== ortHier) { ortHier = b?.id || null; if (b) note(b.t); } }
-const input = createInput(canvas, { frei: () => playing && setFrei(!frei), pov: () => pov && playing && !editor.isOpen(), click: (x, y) => playing && editor.click(x, y), brush: (e, k) => playing && editor.brush(e, k), hover: e => playing && editor.hover(e), wheel: d => playing && editor.wheel(d), touch() { document.body.classList.add('touch'); input.last = 'touch'; }, stick(s) { const e = $('#stick'); e.hidden = !s; if (s) { e.style.left = s.x + 'px'; e.style.top = s.y + 'px'; e.firstElementChild.style.transform = `translate(${s.dx * 40}px,${s.dy * 40}px)`; } } });
+const input = createInput(canvas, { frei: () => playing && setFrei(!frei), pov: () => pov && playing && !editor.isOpen(), click: (x, y) => playing && editor.click(x, y), brush: (e, k) => playing && editor.brush(e, k), hover: e => playing && editor.hover(e), wheel: (d, um) => playing && editor.wheel(d, um), touch() { document.body.classList.add('touch'); input.last = 'touch'; }, stick(s) { const e = $('#stick'); e.hidden = !s; if (s) { e.style.left = s.x + 'px'; e.style.top = s.y + 'px'; e.firstElementChild.style.transform = `translate(${s.dx * 40}px,${s.dy * 40}px)`; } } });
 if (coarse) { document.body.classList.add('touch'); input.last = 'touch'; }
 $('#jump').addEventListener('pointerdown', e => { e.preventDefault(); input.pressJump(); }); $('#jump').addEventListener('click', e => { if (e.detail === 0) input.pressJump(); });
 function start() { if (playing) return; playing = true; document.body.classList.add('play'); size(); $('#go').blur(); canvas.focus(); }

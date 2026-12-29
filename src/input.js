@@ -1,15 +1,19 @@
-// Tastatur, Maus, Touch und Gamepad liefern alle dasselbe Eingabe-Objekt.
+// Tastatur, Maus und Touch liefern alle dasselbe Eingabe-Objekt.
+// Umschalt = schnell, Leertaste = hoch, Strg oder C = runter, Rechtsklick = Escape, rechts ziehen = umsehen, Mausrad = drehen oder zoomen
 export function createInput(canvas, ui) {
   const keys = new Set(), out = { x: 0, y: 0, lx: 0, ly: 0, zoom: 0, run: false, jump: false, used: 'keys' };
-  let jumpQ = false, padJ = false, viewQ = false, padV = false, drag = null, stick = null;
-  const map = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run', KeyC: 'schnell' };
-  addEventListener('keydown', e => { if (e.target.matches?.('input,textarea,select') || e.ctrlKey || e.metaKey) return; if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return; if (e.code === 'Space') { if (!e.repeat) jumpQ = true; keys.add('auf'); e.preventDefault(); } if (e.code === 'KeyF' && !e.repeat) ui.frei?.(); if (e.code === 'KeyV' && !e.repeat) viewQ = true; if (map[e.code]) { keys.add(map[e.code]); out.used = 'keys'; e.preventDefault(); } });
+  let jumpQ = false, viewQ = false, rad = 0, drag = null, stick = null;
+  const map = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run', ControlLeft: 'ab', ControlRight: 'ab', KeyC: 'ab' };
+  addEventListener('keydown', e => { if (e.target.matches?.('input:not([type=range]),textarea,select') || e.metaKey) return; if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return; if (e.code === 'Space') { if (!e.repeat) jumpQ = true; keys.add('auf'); out.used = 'keys'; e.preventDefault(); } if (!e.ctrlKey && !e.repeat) { if (e.code === 'KeyF') ui.frei?.(); if (e.code === 'KeyV') viewQ = true; } if (map[e.code] && !(e.ctrlKey && e.code === 'KeyC')) { keys.add(map[e.code]); out.used = 'keys'; e.preventDefault(); } });
+  addEventListener('beforeunload', e => { if (keys.has('ab')) { keys.clear(); e.preventDefault(); e.returnValue = ''; } });   // Strg und W schliesst sonst den Tab ohne Rückfrage
+  const escape = () => { if (document.pointerLockElement) document.exitPointerLock(); document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); };
+  document.addEventListener('contextmenu', e => { if (e.target === canvas || e.defaultPrevented || e.pointerType === 'touch' || e.target.matches?.('input,textarea')) return; e.preventDefault(); escape(); });
   addEventListener('keyup', e => keys.delete(e.code === 'Space' ? 'auf' : map[e.code])); addEventListener('blur', () => keys.clear());
-  let tap = null, brush = null; canvas.addEventListener('contextmenu', e => e.preventDefault()); canvas.addEventListener('pointerdown', e => {
+  let tap = null, brush = null; canvas.addEventListener('contextmenu', e => e.preventDefault()); canvas.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); }); canvas.addEventListener('pointerdown', e => {
     if (brush === null && !e.button && ui.brush?.(e, 0)) { brush = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch {} if (e.pointerType === 'touch') { out.used = 'touch'; ui.touch(); } return; }
     tap = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
     if (e.pointerType === 'touch') { out.used = 'touch'; ui.touch(); }
-    if (e.pointerType === 'mouse' && ui.pov() && !document.pointerLockElement) { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch {} }
+    if (e.pointerType === 'mouse' && !e.button && ui.pov() && !document.pointerLockElement) { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch {} }
     try { canvas.setPointerCapture(e.pointerId); } catch {}
     if (e.pointerType === 'touch' && e.clientX < innerWidth * .45 && !stick) { stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; ui.stick(stick); } else if (!drag) drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
   });
@@ -19,17 +23,14 @@ export function createInput(canvas, ui) {
     if (drag?.id === e.pointerId) { out.lx += (e.clientX - drag.x) * .005; out.ly += (e.clientY - drag.y) * .004; drag.x = e.clientX; drag.y = e.clientY; }
   });
   document.addEventListener('mousemove', e => { if (document.pointerLockElement === canvas) { out.lx += e.movementX * .0024; out.ly += e.movementY * .0022; drag = null; } });
-  const up = e => { if (brush === e.pointerId) { brush = null; ui.brush(e, 2); return; } if (tap && e.button) tap = null; if (tap && tap.id === e.pointerId && e.type === 'pointerup' && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 7 && performance.now() - tap.t < 450) ui.click(e.clientX, e.clientY); if (tap?.id === e.pointerId) tap = null; if (stick?.id === e.pointerId) { stick = null; ui.stick(null); } if (drag?.id === e.pointerId) drag = null; };
+  const up = e => { if (brush === e.pointerId) { brush = null; ui.brush(e, 2); return; } if (tap && e.button) { if (e.button === 2 && e.type === 'pointerup' && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 7) escape(); tap = null; } if (tap && tap.id === e.pointerId && e.type === 'pointerup' && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 7 && performance.now() - tap.t < 450) ui.click(e.clientX, e.clientY); if (tap?.id === e.pointerId) tap = null; if (stick?.id === e.pointerId) { stick = null; ui.stick(null); } if (drag?.id === e.pointerId) drag = null; };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('wheel', e => { if (e.shiftKey && ui.wheel?.(Math.sign(e.deltaY || e.deltaX))) { e.preventDefault(); return; } out.zoom += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
-  const dz = v => Math.abs(v) < .16 ? 0 : v;
+  canvas.addEventListener('wheel', e => { e.preventDefault(); const d = (e.deltaY || e.deltaX) * (e.deltaMode ? 33 : 1), n = Math.sign(d); if (!d) return; if (!e.altKey && ui.wheel?.(0, e.shiftKey)) { rad = Math.sign(rad) === n ? rad + d : d; if (Math.abs(rad) >= 50) { rad = 0; ui.wheel(n, e.shiftKey); } return; } if (!e.shiftKey) out.zoom += n; }, { passive: false });
   canvas.addEventListener('pointerleave', () => ui.hover?.(null));
   return { pressJump() { jumpQ = true; }, halte(k, an) { an ? keys.add(k) : keys.delete(k); }, read(dt) {
     let x = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0), y = (keys.has('u') ? 1 : 0) - (keys.has('d') ? 1 : 0), run = keys.has('run');
     if (stick) { x += stick.dx; y -= stick.dy; run ||= Math.hypot(stick.dx, stick.dy) > .92; }
-    let pad = null, padH = 0, padR = false; try { pad = [...navigator.getGamepads()].find(p => p && p.connected); } catch {}
-    if (pad) { const [a = 0, b = 0, c = 0, d = 0] = pad.axes, B = i => !!pad.buttons[i]?.pressed; x += dz(a) + B(15) - B(14); y += -dz(b) + B(12) - B(13); out.lx += dz(c) * dt * 2.6; out.ly += dz(d) * dt * 1.8; padR = B(7) || B(10) || B(1); run ||= padR; padH = B(0) - B(6); if (B(0) && !padJ) jumpQ = true; padJ = B(0); if (B(3) && !padV) viewQ = true; padV = B(3); if (dz(a) || dz(b)) out.used = 'pad'; }
-    const l = Math.max(1, Math.hypot(x, y)), r = { x: x / l, y: y / l, lx: out.lx, ly: out.ly, zoom: out.zoom, run, jump: jumpQ, schnell: keys.has('schnell') || padR || !!stick && Math.hypot(stick.dx, stick.dy) > .92, hoch: (keys.has('auf') ? 1 : 0) - (keys.has('ab') || keys.has('run') ? 1 : 0) + padH, view: viewQ, used: out.used, dragging: !!drag };
+    const l = Math.max(1, Math.hypot(x, y)), r = { x: x / l, y: y / l, lx: out.lx, ly: out.ly, zoom: out.zoom, run, jump: jumpQ, schnell: keys.has('run') || !!stick && Math.hypot(stick.dx, stick.dy) > .92, hoch: (keys.has('auf') ? 1 : 0) - (keys.has('ab') ? 1 : 0), view: viewQ, used: out.used, dragging: !!drag };
     out.lx = out.ly = out.zoom = 0; jumpQ = viewQ = false; return r;
   } };
 }
