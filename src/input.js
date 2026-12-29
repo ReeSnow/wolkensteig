@@ -2,9 +2,9 @@
 export function createInput(canvas, ui) {
   const keys = new Set(), out = { x: 0, y: 0, lx: 0, ly: 0, zoom: 0, run: false, jump: false, used: 'keys' };
   let jumpQ = false, padJ = false, viewQ = false, padV = false, drag = null, stick = null;
-  const map = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run' };
-  addEventListener('keydown', e => { if (e.target.matches?.('input,textarea,select') || e.ctrlKey || e.metaKey) return; if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return; if (e.code === 'Space') { if (!e.repeat) jumpQ = true; e.preventDefault(); } if (e.code === 'KeyV' && !e.repeat) viewQ = true; if (map[e.code]) { keys.add(map[e.code]); out.used = 'keys'; e.preventDefault(); } });
-  addEventListener('keyup', e => keys.delete(map[e.code])); addEventListener('blur', () => keys.clear());
+  const map = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', ShiftLeft: 'run', ShiftRight: 'run', KeyC: 'ab' };
+  addEventListener('keydown', e => { if (e.target.matches?.('input,textarea,select') || e.ctrlKey || e.metaKey) return; if (e.target.closest?.('button') && (e.code === 'Space' || e.code === 'Enter')) return; if (e.code === 'Space') { if (!e.repeat) jumpQ = true; keys.add('auf'); e.preventDefault(); } if (e.code === 'KeyF' && !e.repeat) ui.frei?.(); if (e.code === 'KeyV' && !e.repeat) viewQ = true; if (map[e.code]) { keys.add(map[e.code]); out.used = 'keys'; e.preventDefault(); } });
+  addEventListener('keyup', e => keys.delete(e.code === 'Space' ? 'auf' : map[e.code])); addEventListener('blur', () => keys.clear());
   let tap = null, brush = null; canvas.addEventListener('contextmenu', e => e.preventDefault()); canvas.addEventListener('pointerdown', e => {
     if (brush === null && !e.button && ui.brush?.(e, 0)) { brush = e.pointerId; try { canvas.setPointerCapture(e.pointerId); } catch {} if (e.pointerType === 'touch') { out.used = 'touch'; ui.touch(); } return; }
     tap = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
@@ -24,12 +24,12 @@ export function createInput(canvas, ui) {
   canvas.addEventListener('wheel', e => { if (e.shiftKey && ui.wheel?.(Math.sign(e.deltaY || e.deltaX))) { e.preventDefault(); return; } out.zoom += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
   const dz = v => Math.abs(v) < .16 ? 0 : v;
   canvas.addEventListener('pointerleave', () => ui.hover?.(null));
-  return { pressJump() { jumpQ = true; }, read(dt) {
+  return { pressJump() { jumpQ = true; }, halte(k, an) { an ? keys.add(k) : keys.delete(k); }, read(dt) {
     let x = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0), y = (keys.has('u') ? 1 : 0) - (keys.has('d') ? 1 : 0), run = keys.has('run');
     if (stick) { x += stick.dx; y -= stick.dy; run ||= Math.hypot(stick.dx, stick.dy) > .92; }
-    let pad = null; try { pad = [...navigator.getGamepads()].find(p => p && p.connected); } catch {}
-    if (pad) { const [a = 0, b = 0, c = 0, d = 0] = pad.axes, B = i => !!pad.buttons[i]?.pressed; x += dz(a) + B(15) - B(14); y += -dz(b) + B(12) - B(13); out.lx += dz(c) * dt * 2.6; out.ly += dz(d) * dt * 1.8; run ||= B(7) || B(10) || B(1); if (B(0) && !padJ) jumpQ = true; padJ = B(0); if (B(3) && !padV) viewQ = true; padV = B(3); if (dz(a) || dz(b)) out.used = 'pad'; }
-    const l = Math.max(1, Math.hypot(x, y)), r = { x: x / l, y: y / l, lx: out.lx, ly: out.ly, zoom: out.zoom, run, jump: jumpQ, view: viewQ, used: out.used, dragging: !!drag };
+    let pad = null, padH = 0; try { pad = [...navigator.getGamepads()].find(p => p && p.connected); } catch {}
+    if (pad) { const [a = 0, b = 0, c = 0, d = 0] = pad.axes, B = i => !!pad.buttons[i]?.pressed; x += dz(a) + B(15) - B(14); y += -dz(b) + B(12) - B(13); out.lx += dz(c) * dt * 2.6; out.ly += dz(d) * dt * 1.8; run ||= B(7) || B(10) || B(1); padH = B(0) - B(6); if (B(0) && !padJ) jumpQ = true; padJ = B(0); if (B(3) && !padV) viewQ = true; padV = B(3); if (dz(a) || dz(b)) out.used = 'pad'; }
+    const l = Math.max(1, Math.hypot(x, y)), r = { x: x / l, y: y / l, lx: out.lx, ly: out.ly, zoom: out.zoom, run, jump: jumpQ, hoch: (keys.has('auf') ? 1 : 0) - (keys.has('ab') ? 1 : 0) + padH, view: viewQ, used: out.used, dragging: !!drag };
     out.lx = out.ly = out.zoom = 0; jumpQ = viewQ = false; return r;
   } };
 }
