@@ -13,7 +13,7 @@ class Grow { constructor(T, w) { this.T = T; this.w = w; this.a = new T(w * 4096
 const store = () => ({ p: new Grow(Float32Array, 3), n: new Grow(Int8Array, 4), c: new Grow(Uint8Array, 4), u: new Grow(Uint16Array, 4) });
 const v = new THREE.Vector3(), F = new THREE.Vector3(), E1 = new THREE.Vector3(), AA = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], eu = new THREE.Euler(), qa = new THREE.Quaternion(), ps = new THREE.Vector3(), sc = new THREE.Vector3();
 export class Batch {                                                  // sammelt feste Bauteile; dt = true legt feine Details in eine eigene Ebene, die in der Ferne ausgeblendet wird
-  constructor() { this.st = [store(), store()]; this.m = new THREE.Matrix4(); this.stack = []; this.mat = null; this.slot = null; this.obj = 0; this.dt = false; }
+  constructor() { this.st = [store(), store()]; this.m = new THREE.Matrix4(); this.stack = []; this.mat = null; this.slot = null; this.obj = 0; this.part = 0; this.dt = false; }
   push(x, y, z, ry = 0, s = 1) { this.stack.push(this.m.clone()); this.m.multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(s, s, s))); }
   pop() { this.m = this.stack.pop(); }
   add(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx, jit = .03) {
@@ -24,7 +24,7 @@ export class Batch {                                                  // sammelt
     for (let i = 0; i < a.count; i += 3) {
       for (let j = 0; j < 3; j++) { AA[j].fromBufferAttribute(a, i + j); AA[j].x *= sx; AA[j].y *= sy; AA[j].z *= sz; }
       F.copy(AA[1]).sub(AA[0]).cross(E1.copy(AA[2]).sub(AA[0])).normalize(); const top = Math.abs(F.y) > .72, hl = Math.hypot(F.x, F.z) || 1, tx = F.z / hl, tz = -F.x / hl, sl = 1 / Math.max(.3, Math.sqrt(1 - Math.min(.99, F.y * F.y))), swap = id === MAT.wood && sx > sy && sx > sz;
-      for (let j = 0; j < 3; j++) { let U = top ? AA[j].x : AA[j].x * tx + AA[j].z * tz, V = top ? AA[j].z : AA[j].y * sl; if (swap) [U, V] = [V, U]; o.u.push(Math.max(0, U + ox) * 256, Math.max(0, V + 60) * 256, pack, this.obj); o.c.push(R, Gg, B, 255); v.fromBufferAttribute(a, i + j).applyMatrix4(M); o.p.push(v.x, v.y, v.z); v.fromBufferAttribute(nn, i + j).applyMatrix3(NM).normalize(); o.n.push(v.x * 127, v.y * 127, v.z * 127, 0); }
+      for (let j = 0; j < 3; j++) { let U = top ? AA[j].x : AA[j].x * tx + AA[j].z * tz, V = top ? AA[j].z : AA[j].y * sl; if (swap) [U, V] = [V, U]; o.u.push(Math.max(0, U + ox) * 256, Math.max(0, V + 60) * 256, pack, this.obj); o.c.push(R, Gg, B, this.part); v.fromBufferAttribute(a, i + j).applyMatrix4(M); o.p.push(v.x, v.y, v.z); v.fromBufferAttribute(nn, i + j).applyMatrix3(NM).normalize(); o.n.push(v.x * 127, v.y * 127, v.z * 127, 0); }
     }
   }
   box(w, h, d, x, y, z, col, ry = 0, rz = 0, rx = 0) { this.add(BOX, col, x, y + h / 2, z, rx, ry, rz, w, h, d); }
@@ -38,19 +38,19 @@ export class Batch {                                                  // sammelt
 }
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 export class Leaves {                                   // viele kleine Blätter
-  constructor() { this.p = []; this.n = []; this.c = []; this.s = []; this.t = []; }
+  constructor() { this.p = []; this.n = []; this.c = []; this.s = []; this.t = []; this.g = []; this.grp = 0; }
   leaf(x, y, z, nx, ny, nz, r, col, tilt = .7, sway = 1) {
     const N = new THREE.Vector3(nx, ny, nz).normalize(), D = N.clone().add(new THREE.Vector3(rnd() - .5, rnd() - .5, rnd() - .5).multiplyScalar(tilt * 2)).normalize(), T = new THREE.Vector3(rnd() - .5, rnd() - .5, rnd() - .5).cross(D).normalize(), B = D.clone().cross(T);
     const q = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([k, l]) => [x + (T.x * k + B.x * l) * r, y + (T.y * k + B.y * l) * r, z + (T.z * k + B.z * l) * r]), k = .78 + rnd() * .44;
-    for (const i of [0, 1, 2, 0, 2, 3]) { this.p.push(...q[i]); this.t.push(...[[1, 1], [0, 1], [0, 0], [1, 0]][i]); this.n.push(N.x, N.y, N.z); this.c.push(col.r * k, col.g * k, col.b * k); this.s.push(sway); }
+    for (const i of [0, 1, 2, 0, 2, 3]) { this.p.push(...q[i]); this.t.push(...[[1, 1], [0, 1], [0, 0], [1, 0]][i]); this.n.push(N.x, N.y, N.z); this.c.push(col.r * k, col.g * k, col.b * k); this.s.push(sway); this.g.push(this.grp); }
   }
   blob(x, y, z, r, sy, n, size, cols) {
     const c = cols.map(q => new THREE.Color(q));
     for (let i = 0; i < n; i++) { const u = rnd() * 2 - 1, a = rnd() * 6.283, s = Math.sqrt(1 - u * u), X = Math.cos(a) * s, Z = Math.sin(a) * s, d = r * (.78 + rnd() * .3), q = c[Math.floor(rnd() * c.length)].clone().multiplyScalar(.72 + .36 * (u * .5 + .5)); this.leaf(x + X * d, y + u * d * sy, z + Z * d, X, u + .25, Z, size * (.75 + rnd() * .5), q); }
     this.solid(new THREE.IcosahedronGeometry(r * .82, 1), c[0].clone().multiplyScalar(.5), x, y, z, 1, sy);
   }
-  solid(geo, col, x, y, z, s = 1, sy = 1, sw = .6) { const g = geo.index ? geo.toNonIndexed() : geo, a = g.attributes.position, n = g.attributes.normal; col = new THREE.Color(col); for (let i = 0; i < a.count; i++) { this.t.push(-1, -1); this.p.push(a.getX(i) * s + x, a.getY(i) * sy * s + y, a.getZ(i) * s + z); this.n.push(n.getX(i), n.getY(i), n.getZ(i)); this.c.push(col.r, col.g, col.b); this.s.push(sw); } }
-  chunks(cell) { const L = new Map(), p = this.p; for (let i = 0; i < p.length; i += 9) { const k = Math.floor(p[i] / cell) * 999 + Math.floor(p[i + 2] / cell); let l = L.get(k); if (!l) L.set(k, l = []); l.push(i / 9); } return [...L.values()].map(l => { const g = new THREE.BufferGeometry(), f = (A, w) => { const r = new Float32Array(l.length * 3 * w); let n = 0; for (const t of l) for (let q = 0; q < 3 * w; q++) r[n++] = A[t * 3 * w + q]; return new THREE.BufferAttribute(r, w); }; g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('color', f(this.c, 3)); g.setAttribute('luv', f(this.t, 2)); g.setAttribute('sway', f(this.s, 1)); return g; }); }
+  solid(geo, col, x, y, z, s = 1, sy = 1, sw = .6) { const g = geo.index ? geo.toNonIndexed() : geo, a = g.attributes.position, n = g.attributes.normal; col = new THREE.Color(col); for (let i = 0; i < a.count; i++) { this.t.push(-1, -1); this.p.push(a.getX(i) * s + x, a.getY(i) * sy * s + y, a.getZ(i) * s + z); this.n.push(n.getX(i), n.getY(i), n.getZ(i)); this.c.push(col.r, col.g, col.b); this.s.push(sw); this.g.push(this.grp); } }
+  chunks(cell) { const L = new Map(), p = this.p; for (let i = 0; i < p.length; i += 9) { const k = Math.floor(p[i] / cell) * 999 + Math.floor(p[i + 2] / cell); let l = L.get(k); if (!l) L.set(k, l = []); l.push(i / 9); } return [...L.values()].map(l => { const g = new THREE.BufferGeometry(), f = (A, w) => { const r = new Float32Array(l.length * 3 * w); let n = 0; for (const t of l) for (let q = 0; q < 3 * w; q++) r[n++] = A[t * 3 * w + q]; return new THREE.BufferAttribute(r, w); }; g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('color', f(this.c, 3)); g.setAttribute('luv', f(this.t, 2)); g.setAttribute('sway', f(this.s, 1)); g.setAttribute('lg', f(this.g, 1)); return g; }); }
   geo() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setAttribute('luv', new THREE.Float32BufferAttribute(this.t, 2)); g.setAttribute('sway', new THREE.Float32BufferAttribute(this.s, 1)); return g; }
 }
 export function gearGeo(r, t, n = 10) {
