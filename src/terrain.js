@@ -58,6 +58,7 @@ class Patch {
   }
 }
 export const PA = new Patch(-240, -240, 400, 400, 1.2, true), PB = new Patch(-120, 240, 120, 170, 2, true), PC = new Patch(-880, -880, 220, 220, 8, false);
+export function ebneWo(f) { for (const p of [PA, PB]) for (let j = 0; j <= p.nz; j++) for (let i = 0; i <= p.nx; i++) { const k = j * (p.nx + 1) + i, y = f(p.x0 + i * p.cell, p.z0 + j * p.cell, p.H[k]); if (y != null) p.H[k] = y; } }
 export function ebne(x, z, y, r0, r1) { for (const p of [PA, PB]) for (let j = 0; j <= p.nz; j++) for (let i = 0; i <= p.nx; i++) { const d = Math.hypot(p.x0 + i * p.cell - x, p.z0 + j * p.cell - z), k = j * (p.nx + 1) + i; if (d < r1) p.H[k] = lerp(y, p.H[k], ss(r0, r1, d)); } }
 export const height = (x, z) => PA.has(x, z) ? PA.at(x, z) : PB.has(x, z) ? PB.at(x, z) : PC.at(x, z);
 export const coarseSkip = (x, z, c) => (x >= -240 && x + c <= 240 && z >= -240 && z + c <= 240) || (x >= -120 && x + c <= 120 && z >= 240 && z + c <= 580);
