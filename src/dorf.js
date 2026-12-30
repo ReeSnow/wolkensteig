@@ -49,7 +49,7 @@ export function treppe({ deck, walls }) {
   for (const s of [-1, 1]) { const P = []; for (let i = 0; i <= 10; i++) { const t = i / 10, w = 2.75 + 1.5 * (1 - t) ** 2 - .1; P.push([s * w, lerp(g0 + .05, y0, t), 164.3 - t * 4.1]); } gelaender(P, walls, { offenB: 1, licht: [0] }); }
   wa.add(C.stone, 5); tr.add(C.trim, 5);
   // Hof: Wandnische mit Becken, Rosen und Sitzbank
-  S.push(0, y0, 143.72, 0); S.slot = 10; S.add(archG(3.5, 5.3, .16), C.trim, 0, 0, -.02); S.slot = null; S.add(archG(2.9, 5, .1), '#8f9fb0', 0, 0, .1); S.slot = 10; S.box(.8, .8, .4, 0, 4.6, .1, C.cream); S.cyl(1.35, 1.2, .62, 0, 0, 1, C.trim, 20); S.cyl(.17, .26, 1.7, 0, .3, .7, C.trim, 10); S.cyl(.72, .2, .3, 0, 1.7, .75, C.trim, 14); S.slot = null; S.cyl(1.18, 1.18, .04, 0, .6, 1, '#6fb0c4', 20); S.cyl(.6, .6, .03, 0, 1.98, .75, '#8cc6d6', 14); S.ball(.16, 0, 2.15, .75, C.brass, 1, 2); S.pop(); solid({ x: 0, z: 144.7, hw: 1.1, hd: 1, ry: 0, top: y0 + .62, bot: y0 - 1, obj: S.obj });
+  // Der Wandbrunnen in der Nische steht in plaetze.js
   noObj(); bank(-3.4, y0, 151.6, Math.PI / 2 - .1); bank(3.4, y0, 151.6, -Math.PI / 2 + .1);
 }
 function bank(x, y, z, ry) { newObj('bank', 'Sitzbank', x, y, z); S.push(x, y, z, ry); for (let i = 0; i < 3; i++) S.box(1.9, .07, .16, 0, .46, -.18 + i * .19, C.wood); for (let i = 0; i < 2; i++) S.box(1.9, .15, .06, 0, .66 + i * .22, -.33 - i * .03, C.wood); for (const s of [-1, 1]) { S.box(.08, .46, .5, s * .78, 0, 0, C.iron); S.box(.08, .6, .07, s * .78, .44, -.36, C.iron); S.box(.08, .06, .5, s * .86, .7, -.08, C.iron); } S.pop(); solid({ x, z, hw: .95, hd: .3, ry, top: y + .5, bot: y - .5, obj: S.obj }); noObj(); }
