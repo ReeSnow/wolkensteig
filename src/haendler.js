@@ -3,7 +3,7 @@ import { OSTMARKT } from './plaetze.js';
 import { STUECK } from './parts.js';
 // Gespräch eines Ladens oder Stands. waren: [Name, was man erlebt, Funke]
 export function handel({ gruss, waren = [], mehr = [], frage = 'Was darf es sein?', tschuess = 'Danke, bis bald!' }, tu) {
-  const G = { start: { t: gruss, a: () => [...(waren.length ? [['Zeig mir, was du hast.', 'waren']] : []), ...mehr.map(([t, z]) => [t, z]), [tschuess, null]] }, waren: { t: frage, a: () => [...waren.map(([n], i) => [n, 'w' + i]), ['Ich schaue mich nur um.', 'start']] } };
+  const G = { start: { t: gruss, a: () => [...(waren.length ? [['Zeig mir, was du hast.', 'waren']] : []), ...(typeof mehr === 'function' ? mehr() : mehr).map(([t, z]) => [t, z]), [tschuess, null]] }, waren: { t: frage, a: () => [...waren.map(([n], i) => [n, 'w' + i]), ['Ich schaue mich nur um.', 'start']] } };
   waren.forEach(([n, t, f], i) => { G['w' + i] = { t: () => { tu(n, f || 'herz', !f); return t; }, a: [['Noch etwas, bitte.', 'waren'], [tschuess, null]] }; }); return G;
 }
 const STAND = {

@@ -1,0 +1,12 @@
+// Heller Ladebildschirm mit drehenden Messing-Zahnrädern, zum Beispiel beim Eintreten in ein Haus.
+const TAU = Math.PI * 2;
+// Zahnrad als SVG: Zähne, Kranz, Speichen und Nabe
+function rad(n, farbe, dunkel, hell) { const R = 46, r = 37.5, P = []; for (let i = 0; i < n; i++) for (const [q, k] of [[-.27, r], [-.17, R], [.17, R], [.27, r]]) { const a = (i + q) / n * TAU; P.push(`${(50 + Math.sin(a) * k).toFixed(2)} ${(50 - Math.cos(a) * k).toFixed(2)}`); } const S = Array.from({ length: 5 }, (_, i) => `<rect x="46.500" y="22" width="7" height="22" rx="2" transform="rotate(${i * 72} 50 50)"/>`).join('');
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M${P.join('L')}ZM50 21a29 29 0 1 0 0 58 29 29 0 1 0 0-58Z" fill="${farbe}" stroke="${dunkel}" stroke-width="2" stroke-linejoin="round" fill-rule="evenodd"/><circle cx="50" cy="50" r="33" fill="none" stroke="${hell}" stroke-width="1.600" opacity=".8"/><g fill="${farbe}" stroke="${dunkel}" stroke-width="1.500">${S}<circle cx="50" cy="50" r="11"/></g><circle cx="50" cy="50" r="4.500" fill="${dunkel}"/><circle cx="48" cy="47" r="7.500" fill="none" stroke="${hell}" stroke-width="1.400" stroke-dasharray="9 40"/></svg>`; }
+export function createLader() {
+  const box = document.querySelector('#lade'), A = 18;   // Drehzeit im Verhältnis der Zähne, damit die Räder ineinandergreifen
+  box.innerHTML = `<div class="lrad">${[[0, 0, 200, 16, '#e3ad4a', '#8a5a22', '#fff0bf', 1, 0], [168, 62, 125, 10, '#cf7f54', '#7d4226', '#ffd9bd', -1, 12], [-92, 98, 125, 10, '#7fb3a6', '#3f6f66', '#e0f6ee', -1, 5], [108, -72, 100, 8, '#d9818a', '#8a4450', '#ffe0e2', -1, 20]].map(([x, y, w, n, a, b, c, s, d]) => `<i style="left:${x}px;top:${y}px;width:${w}px;height:${w}px;--d:${d}deg;animation-duration:${(A * n / 32).toFixed(2)}s;animation-direction:${s > 0 ? 'normal' : 'reverse'}">${rad(n, a, b, c)}</i>`).join('')}</div><b></b><small></small>`;
+  let zu = 0; const b = box.querySelector('b'), s = box.querySelector('small');
+  // f läuft, sobald der Bildschirm ganz deckt; danach bleibt er kurz stehen, damit man den Namen lesen kann
+  return { zeig(name, klein, f, danach, dauer = 850) { clearTimeout(zu); b.textContent = name; s.textContent = klein || ''; box.classList.add('on'); zu = setTimeout(() => { const t = performance.now(); try { f(); } finally { zu = setTimeout(() => { box.classList.remove('on'); danach?.(); }, Math.max(250, dauer - (performance.now() - t))); } }, 380); } };
+}
