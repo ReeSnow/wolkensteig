@@ -25,6 +25,7 @@ Danach im Browser `http://localhost:8123` öffnen.
 | E | Werkzeuge für Notizen und Gestaltung |
 | I | Inventar |
 | M | Karte |
+| N | Bewohner gestalten |
 | F | Freiflug |
 
 ## Aufbau
@@ -33,7 +34,8 @@ Danach im Browser `http://localhost:8123` öffnen.
 - `src/`: das Spiel in JavaScript-Modulen, ohne Build-Schritt
 - `src/main.js`: Start, Spielfigur, Kamera, Ablauf
 - `src/build.js`, `src/house.js`, `src/bauten.js`: Stadt und Gebäude
-- `src/leute.js`: neue Figuren mit Frisuren
+- `src/leute.js`: Figuren mit Frisuren, Kleidung und Zubehör
+- `src/bewohner.js`: Figuren-Editor und die gestalteten Bewohner in der Stadt
 - `vendor/`: Three.js
 - `fonts/`: Schriften Federo und Overlock
 
