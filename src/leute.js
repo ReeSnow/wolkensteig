@@ -4,15 +4,32 @@ import * as THREE from 'three';
 const PI = Math.PI, TAU = PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const V = (x, y, z) => new THREE.Vector3(x, y, z), misch = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
 const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+// Anime-Haar: feine Strähnenlinien, gezackter Glanzring, dunklere Spitzen. str = (Strähne quer, 0 Wirbel .. 1 Spitze; -1 = kein Haar)
+const haarMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); haarMat.onBeforeCompile = s => {
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 str;varying vec2 vS;varying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=str;vO=position;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vS;varying vec3 vO;
+float hz(float n){return fract(sin(n*91.17+3.7)*4375.85);}
+// eine Lage Strähnen: x = Linie am Rand, y = Lage in der Strähne, z = Zufall
+vec3 lage(float u,float k,float v){float q=u*k+sin(v*5.+u*2.3)*.16,c=floor(q),f=q-c,h=hz(c+k*17.),w=fwidth(q),d=min(f,1.-f),an=1.-smoothstep(.35,1.1,w);float dick=(.035+.075*h)*smoothstep(.12+.3*h,.55+.3*h,v);return vec3((1.-smoothstep(dick,dick+w*1.3+.02,d))*step(.004,dick)*an,f,h);}`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+if(vS.y>-.5){float v=clamp(vS.y,0.,1.);vec3 A=lage(vS.x,1.,v),B=lage(vS.x+7.3,2.,v),c=diffuseColor.rgb;float hl=dot(c,vec3(.3,.6,.1));
+vec3 tief=c*mix(vec3(.62,.54,.6),vec3(.5),.3),licht=c*(1.75-.35*hl)+vec3(.1,.07,.035);
+c*=mix(1.06,.8,smoothstep(.45,1.,v));c*=.96+.08*A.z;
+c=mix(c,tief,A.x*.5);c=mix(c,tief,B.x*.18);
+float w0=atan(vO.x,vO.z),zack=1.-abs(2.*A.y-1.),mitte=.238+.018*sin(w0*3.),luecke=smoothstep(-.35,.25,sin(w0*2.+1.1)+.55*sin(w0*5.+.4)),e=fwidth(vO.y)*1.3+.004,y0=vO.y-mitte;
+float oben=(.012+.03*A.z)*(.3+.7*zack),unten=(.012+.075*A.z)*(.1+.9*zack*zack),ring=smoothstep(oben+e,oben-e,y0)*smoothstep(-unten-e,-unten+e,y0)*luecke;
+float vorn=.5+.5*smoothstep(-.6,.5,vO.z);c=mix(c,licht,ring*.7*vorn*step(.03,v));diffuseColor.rgb=c;}`);
+};
 class Netz {
-  constructor() { this.p = []; this.n = []; this.c = []; }
+  constructor() { this.p = []; this.n = []; this.c = []; this.s = []; }
   add(g, farbe, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) { return this.addM(g, farbe, new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), Array.isArray(s) ? V(...s) : V(s, s, s))); }
   addM(g0, farbe, M) {                                                 // farbe: Ton oder Funktion (Punkt in Teil-Koordinaten) -> Ton
-    const g = g0.index ? g0.toNonIndexed() : g0, P = g.attributes.position, N = g.attributes.normal, R = new THREE.Matrix3().getNormalMatrix(M), p = V(), q = V(), c = new THREE.Color();
-    for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); { const v = typeof farbe === 'function' ? farbe(p, i) : farbe; v.isColor ? c.copy(v) : c.set(v); } p.applyMatrix4(M); q.fromBufferAttribute(N, i).applyMatrix3(R).normalize(); this.p.push(p.x, p.y, p.z); this.n.push(q.x, q.y, q.z); this.c.push(c.r, c.g, c.b); }
+    const g = g0.index ? g0.toNonIndexed() : g0, P = g.attributes.position, N = g.attributes.normal, U = typeof farbe === 'function' ? g.attributes.str || g.attributes.uv : null, uk = g.attributes.str ? 1 : 9, R = new THREE.Matrix3().getNormalMatrix(M), p = V(), q = V(), c = new THREE.Color();
+    for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); { const v = typeof farbe === 'function' ? farbe(p, i) : farbe; v.isColor ? c.copy(v) : c.set(v); } p.applyMatrix4(M); q.fromBufferAttribute(N, i).applyMatrix3(R).normalize(); this.p.push(p.x, p.y, p.z); this.n.push(q.x, q.y, q.z); this.c.push(c.r, c.g, c.b); if (U) this.s.push(U.getX(i) * uk, U.getY(i)); else this.s.push(0, -1); }
     return this;
   }
-  mesh() { const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', this.p], ['normal', this.n], ['color', this.c]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); const m = new THREE.Mesh(g, mat); m.castShadow = true; return m; }
+  mesh(stoff = mat) { const g = new THREE.BufferGeometry(); for (const [k, a] of [['position', this.p], ['normal', this.n], ['color', this.c]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); if (stoff !== mat) g.setAttribute('str', new THREE.Float32BufferAttribute(this.s, 2)); const m = new THREE.Mesh(g, stoff); m.castShadow = true; return m; }
 }
 const netz = fn => { const n = new Netz(); fn(n); return n.mesh(); };
 const ball = (n = 14, m = 10) => new THREE.SphereGeometry(1, n, m);
@@ -66,26 +83,26 @@ function fleck(a, e, ra, re) { const pos = [], idx = [], n = 22; for (let i = 0;
 // Eine Haarpartie: glatte Fläche vom Wirbel bis zur Spitze, wie aus Ton. Nachbarn teilen sich dieselbe Grenzlinie, dadurch gibt es keine Überschneidungen.
 // a: [links, rechts] unten, b: dasselbe oben, y: Höhe des Saums links und rechts (1 Scheitel, 0 Mitte, unter -1 fallend), tief: Länge der Spitze, haeng: 0 folgt dem Kopf .. 1 fällt gerade
 function partie({ a, b = a, y, tief = .2, schief = 1, spitz = 0, d = .06, aus = 0, haeng = 0, welle = 0, nq = 13, m = 8 }) {
-  const pos = [], idx = [], w = m + 3, von = PI / 2;
+  const pos = [], idx = [], st = [], w = m + 3, von = PI / 2;
   for (let i = 0; i <= nq + 3; i++) for (let j = -1; j <= m + 1; j++) {
     const s = clamp(j / m), rand = j < 0 || j > m, q = Math.min(1, i / nq), sk = Math.pow(s, schief), bogen = lerp(Math.pow(Math.max(0, Math.sin(PI * sk)), .85), Math.pow(1 - Math.abs(2 * sk - 1), .95), spitz), Y = lerp(y[0], y[1], s) - tief * bogen, ziel = Y >= 0 ? von - Math.asin(Math.min(1, Y)) : von - Y, l = q * ziel;
     const hy = l < von ? Math.cos(l) : von - l, e = l < von ? von - l : Math.asin(Math.max(-.999, hy)), er = hy < 0 ? lerp(e, lerp(0, e, .12), haeng) : e, az = lerp(lerp(b[0], b[1], s), lerp(a[0], a[1], s), Math.pow(q, .8));
     const ruecken = 1 - Math.pow(Math.abs(2 * s - 1), 2.6), end = i <= nq ? Math.sqrt(1 - .85 * Math.pow(q, 8)) : [.08, -.3, -.6][i - nq - 1], D = (rand ? -.035 : d * (1 - .52 * (1 - ruecken) * ss(.34, .95, q)) * end) + (aus * Math.pow(q, 5) * (.35 + .65 * bogen)) + (welle ? Math.sin(q * 9.5) * welle * ss(.45, .8, q) : 0);
-    const p = kopf(az, l < von ? e : 0, D, er); if (l >= von) p[1] = hy * KR[1]; if (i > nq) p[1] += (i - nq) * .014; pos.push(...p); }
-  for (let i = 0; i < nq + 3; i++) for (let j = 0; j < w - 1; j++) { const q = i * w + j, r = q + w; idx.push(q, r, q + 1, q + 1, r, r + 1); } return fertig(pos, idx);
+    const p = kopf(az, l < von ? e : 0, D, er); if (l >= von) p[1] = hy * KR[1]; if (i > nq) p[1] += (i - nq) * .014; pos.push(...p); st.push(lerp(a[0], a[1], s) * 5, q); }
+  for (let i = 0; i < nq + 3; i++) for (let j = 0; j < w - 1; j++) { const q = i * w + j, r = q + w; idx.push(q, r, q + 1, q + 1, r, r + 1); } const g = fertig(pos, idx); g.setAttribute('str', new THREE.Float32BufferAttribute(st, 2)); return g;
 }
 // Eine Strähne: flacher, geschwungener Körper entlang einer Kurve, liegt mit der Breitseite am Kopf und läuft spitz aus
 function locke(P, W, D = .5, m = 14, n = 8) {
-  const K = new THREE.CatmullRomCurve3(P.map(p => V(...p)), false, 'centripetal'), pos = [], idx = []; let seite = null;
+  const K = new THREE.CatmullRomCurve3(P.map(p => V(...p)), false, 'centripetal'), pos = [], idx = [], st = []; let seite = null;
   for (let i = 0; i <= m; i++) { const t = i / m, c = K.getPoint(t), T = K.getTangent(t), aus = V(c.x, (c.y - .02) * .55, c.z).normalize(), neu = T.clone().cross(aus), l = neu.length(); neu.normalize(); if (seite) { if (neu.dot(seite) < 0) neu.negate(); neu.lerp(seite, l < .4 ? .92 : .45); } seite = neu.addScaledVector(T, -neu.dot(T)).normalize().clone(); const nor = seite.clone().cross(T).normalize(), q = t * (W.length - 1), j = Math.min(W.length - 2, Math.floor(q)), f = q - j, w = lerp(W[j], W[j + 1], f * f * (3 - 2 * f));
-    for (let k = 0; k <= n; k++) { const a = k / n * TAU; pos.push(...c.clone().addScaledVector(seite, Math.cos(a) * w).addScaledVector(nor, Math.sin(a) * w * D).toArray()); } }
-  for (let i = 0; i < m; i++) for (let k = 0; k < n; k++) { const a = i * (n + 1) + k, b = a + n + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } return fertig(pos, idx);
+    for (let k = 0; k <= n; k++) { const a = k / n * TAU; pos.push(...c.clone().addScaledVector(seite, Math.cos(a) * w).addScaledVector(nor, Math.sin(a) * w * D).toArray()); st.push(k / n * 7, t); } }
+  for (let i = 0; i < m; i++) for (let k = 0; k < n; k++) { const a = i * (n + 1) + k, b = a + n + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); } const g = fertig(pos, idx); g.setAttribute('str', new THREE.Float32BufferAttribute(st, 2)); return g;
 }
 // ---- Frisuren: glatte Kappe, darüber geschwungene Strähnen
 const HK = new THREE.Color('#cfd6ff');
 export const FRISUREN = { wellen: 'Wellen', dutts: 'Zwei Dutts', seitenzopf: 'Seitenzopf', schwanz: 'Pferdeschwanz', lang: 'Lange Haare', strubbel: 'Strubbel', stachel: 'Stacheln', scheitel: 'Seitenscheitel' };
 function frisur(n, st, hc, band = '#f2c14e') {
-  const F0 = new THREE.Color(hc), mal = k => F0.clone().multiplyScalar(k), T = [1, 1.09, .92], X1 = new THREE.Color(), dkl = F0.r + F0.g + F0.b < .35, ton = i => p => { const unten = 1 - .3 * ss(.05, -.6, p.y), glanz = Math.exp(-(((p.y - .3 - .035 * Math.cos(Math.atan2(p.x, p.z) * 5)) / .075) ** 2)); X1.copy(mal(T[i % 3] * unten * (1 + glanz * (dkl ? .75 : .3)))); if (dkl) X1.lerp(HK, glanz * .06); return X1; };
+  const F0 = new THREE.Color(hc), mal = k => F0.clone().multiplyScalar(k), T = [1, 1.09, .92], X1 = new THREE.Color(), dkl = F0.r + F0.g + F0.b < .35, ton = i => p => { const unten = 1 - .3 * ss(.05, -.6, p.y), glanz = Math.exp(-(((p.y - .3 - .035 * Math.cos(Math.atan2(p.x, p.z) * 5)) / .075) ** 2)); X1.copy(mal(T[i % 3] * unten * (1 + glanz * (dkl ? .3 : .06)))); if (dkl) X1.lerp(HK, glanz * .06); return X1; };
   let z = 0; const L = (P, W, D = .6, m) => n.add(locke(P, W, D, m, 12), ton(z++)), H = (a, y, d) => kopf(a, Math.asin(y), d), F = (a, y, r) => [Math.sin(a) * r, y, Math.cos(a) * r * .97];
   // oben laufen die Partien der Stirn zum Scheitel p zusammen
   const zug = st === 'strubbel' ? .8 : .55, oben = p => a => { let q = a; while (q > PI) q -= TAU; return a - (q - p) * zug * (1 - ss(.45, 1.7, Math.abs(q))); }, legen = (p, a0, a1, y0, y1, o) => { const g = oben(p); n.add(partie({ a: [a0, a1], b: [g(a0), g(a1)], y: [y0, y1], ...o }), ton(z++)); };
@@ -93,7 +110,7 @@ function frisur(n, st, hc, band = '#f2c14e') {
   const pony = (p, K, tief, o = {}) => { for (let i = 0; i < K.length - 1; i++) { const M = (K[i][0] + K[i + 1][0]) / 2; legen(p, K[i][0], K[i + 1][0], K[i][1] - .2, K[i + 1][1] - .2, { tief: tief[i], schief: M < p ? .72 : 1.4, d: .068, ...o, ...(o.je ? o.je(i) : {}) }); } };
   const rund = (p, von, N, y, o = {}) => { const g = oben(p); for (let i = 0; i < N; i++) { const an = k => lerp(von, TAU - von, k / N) + (k > 0 && k < N ? Math.sin(k * 2.4 + N) * .11 : 0), a0 = an(i), a1 = an(i + 1), M = (a0 + a1) / 2; n.add(partie({ a: [a0, a1], b: [g(a0), g(a1)], y: [y, y], tief: .2 , schief: M < PI ? .8 : 1.25, ...o, ...(o.je ? o.je(i, N) : {}) }), ton(z++)); } };
   const wirbel = (g = 1, s = 1) => L([[-s * .05, .4, -.05], [s * .03 * g, .455, -.045], [s * .13 * g, .485, -.03], [s * .22 * g, .465, -.005]], [.03, .055 * g, .042 * g, .005], .62, 12);
-  const kugel = (x, y, zz, r, dr = 1) => { const na = 40, nv = 18, pos = [], idx = []; for (let v = 0; v <= nv; v++) for (let u = 0; u <= na; u++) { const t = v / nv * PI, a = u / na * TAU, R = r * (1 - .17 * Math.pow(Math.abs(Math.cos(a * 1.5 + dr * t * 1.8)), 7) * Math.sin(t)); pos.push(x + Math.sin(t) * Math.cos(a) * R, y + Math.cos(t) * R * .94, zz + Math.sin(t) * Math.sin(a) * R); } for (let v = 0; v < nv; v++) for (let u = 0; u < na; u++) { const q = v * (na + 1) + u, b = q + na + 1; idx.push(q, b, q + 1, q + 1, b, b + 1); } n.add(fertig(pos, idx), ton(z++)); };
+  const kugel = (x, y, zz, r, dr = 1) => { const na = 40, nv = 18, pos = [], idx = [], sk = []; for (let v = 0; v <= nv; v++) for (let u = 0; u <= na; u++) { const t = v / nv * PI, a = u / na * TAU, R = r * (1 - .17 * Math.pow(Math.abs(Math.cos(a * 1.5 + dr * t * 1.8)), 7) * Math.sin(t)); pos.push(x + Math.sin(t) * Math.cos(a) * R, y + Math.cos(t) * R * .94, zz + Math.sin(t) * Math.sin(a) * R); sk.push(a * 2 + dr * t * 1.4, .3 + t * .2); } for (let v = 0; v < nv; v++) for (let u = 0; u < na; u++) { const q = v * (na + 1) + u, b = q + na + 1; idx.push(q, b, q + 1, q + 1, b, b + 1); } const g = fertig(pos, idx); g.setAttribute('str', new THREE.Float32BufferAttribute(sk, 2)); n.add(g, ton(z++)); };
   const schleife = (x, y, zz, g = 1, ry = 0) => { const M = new THREE.Matrix4().compose(V(x, y, zz), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), V(g, g, g)), am = (geo, tx, ty, rz, sk) => n.addM(geo, band, M.clone().multiply(new THREE.Matrix4().compose(V(tx, ty, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, rz)), V(...sk)))); for (const q of [-1, 1]) { am(ball(12, 8), q * .072, .012, q * .35, [.068, .046, .03]); am(ball(10, 8), q * .035, -.06, -q * .5, [.022, .06, .014]); } am(ball(10, 8), 0, 0, 0, [.026, .028, .036]); };
   const locken = (s, a = 1.12, y1 = -.5, w = .05) => L([H(s * a, .1, .03), F(s * (a + .02), -.12, .425), F(s * (a + .06), y1 * .62, .445), F(s * (a + .02), y1 + .04, .425), F(s * (a + .12), y1 - .03, .45), F(s * (a + .24), y1 + .02, .47)], [w * .7, w, w * .95, w * .85, w * .6, .006], .7, 18);
   const weich2 = [[-1.06, .06], [-.56, .36], [-.08, .46], [.34, .58], [.72, .42], [1.06, .06]];
@@ -132,10 +149,10 @@ export function leute(o = {}) {
     const rot = misch(haut, '#ee7f74', .42); for (const s of [-1, 1]) { const f = fleck(s * .8, -.68, .17, .11), k = f.userData.n, idx = f.index.array; hellUnten(f); n.addM(f, (p, i) => misch(rot, haut, [0, .06, .35, 1][Math.floor(idx[i] / k)]), new THREE.Matrix4()); }
     const strich = misch(haut, '#7a3a30', .75); n.add(schlauch([[-.13, -.775], [-.075, -.82], [0, -.836], [.075, -.82], [.13, -.775]].map(([a, e]) => kopf(a, e, .002)), [.005, .0065, .007, .0065, .005], 7), strich);
     n.addM(ball(14, 10), misch(haut, '#e8866a', .16), aufKopf(0, -.565, -.004).scale(V(.028, .02, .024)));
-    for (const s of [-1, 1]) { n.add(schlauch((w ? [[.3, .0], [.43, .055], [.58, .05], [.7, -.01]] : [[.3, -.01], [.43, .035], [.58, .03], [.7, -.02]]).map(([a, e]) => kopf(s * a, e, .003)), w ? [.004, .0085, .008, .002] : [.006, .0105, .009, .003], 8), misch(hc, '#2a1626', .35));
+    for (const s of [-1, 1]) { n.add(schlauch((w ? [[.3, -.055], [.43, -.005], [.58, -.01], [.7, -.065]] : [[.3, -.06], [.43, -.02], [.58, -.025], [.7, -.07]]).map(([a, e]) => kopf(s * a, e, .003)), w ? [.004, .0085, .008, .002] : [.006, .0105, .009, .003], 8), misch(hc, '#2a1626', .35));
       if (['wellen', 'lang'].includes(o.frisur || (w ? 'wellen' : ''))) continue; n.add(ball(18, 12), haut, s * .408, -.2, -.02, 0, s * .32, s * -.1, [.082, .095, .046]); n.add(ball(14, 10), misch(haut, '#d8695a', .2), s * .418, -.2, .012, 0, s * .4, s * -.1, [.053, .065, .03]); }
-    frisur(n, o.frisur || (w ? 'wellen' : 'strubbel'), hc, o.band);
   }));
+  { const h = new Netz(); frisur(h, o.frisur || (w ? 'wellen' : 'strubbel'), hc, o.band); kg.add(h.mesh(haarMat)); }
   // Augen einzeln, damit die Figur blinzeln kann
   const augen = [-1, 1].map(s => { const m = new THREE.Mesh(augenflaeche(s), augenstoff(s, w, o.iris || (w ? '#4f9d86' : '#a06a38'), false)), zu = new THREE.Mesh(m.geometry, augenstoff(s, w, '', true)); zu.visible = false; m.renderOrder = zu.renderOrder = 1; kg.add(m, zu); return [m, zu]; });
   // ---- Beine mit runden Stiefeln
