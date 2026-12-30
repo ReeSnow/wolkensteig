@@ -21,10 +21,10 @@ const ROW = `float sl=floor(mt.z/256.);int row=int(mt.w+.5);bool gone=false;if(m
 export function surfaceDepth() { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = s => { s.uniforms.ovT = { value: ovT }; s.uniforms.ptT = { value: partT }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 mt;attribute vec4 color;uniform highp sampler2D ovT,ptT;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + ROW); }; return m; }   // Gelöschtes wirft keinen Schatten
 // Jahreszeit (Anteile Frühling, Sommer, Herbst, Winter), Schneedecke, Nässe und Nacht: gelten für alle Oberflächen
 export const saison = { value: new THREE.Vector4(1, 0, 0, 0) }, schnee = { value: 0 }, nass = { value: 0 }, nacht = { value: 0 };
-// Gewächshauskuppeln: unter Glas ist immer Sommer, es bleibt trocken und schneefrei. kup: Mitte am Boden und Radius
-export const kuppelU = { value: Array.from({ length: 9 }, () => new THREE.Vector4(0, -999, 0, 0)) };
-export const KIN = 'uniform vec4 kup[9];float kIn(vec3 w){float q=0.;for(int i=0;i<9;i++){vec3 d=w-kup[i].xyz;float r=kup[i].w,h=max(0.,d.y-1.1);if(d.y>-.7&&dot(d.xz,d.xz)+h*h<r*r)q=1.;}return q;}';
-const SU = 'uniform vec4 ses;uniform float sno,wet;' + KIN, suni = s => { s.uniforms.ses = saison; s.uniforms.sno = schnee; s.uniforms.wet = nass; s.uniforms.kup = kuppelU; };
+// Gewächshauskuppeln: unter Glas ist immer Sommer, es bleibt trocken und schneefrei; ebenso in der Schmiede (9) und im Zirkuszelt (10). kup: Mitte am Boden und Radius
+export const kuppelU = { value: Array.from({ length: 11 }, () => new THREE.Vector4(0, -999, 0, 0)) };
+export const KIN = 'uniform vec4 kup[11];float kIn(vec3 w){float q=0.;for(int i=0;i<11;i++){vec3 d=w-kup[i].xyz;float r=kup[i].w,h=max(0.,d.y-1.1);if(d.y>-.7&&dot(d.xz,d.xz)+h*h<r*r)q=1.;}return q;}';
+const SU = 'uniform vec4 ses;uniform float sno,wet;' + KIN.replace('d.y>-.7', '(i<10||d.y<3.)&&d.y>-.7'), suni = s => { s.uniforms.ses = saison; s.uniforms.sno = schnee; s.uniforms.wet = nass; s.uniforms.kup = kuppelU; };
 const drin = (src, ku) => { const i = src.indexOf('void main() {') + 13; return src.slice(0, i) + `\nfloat kI=${ku};vec4 S4=mix(ses,vec4(0.,1.,0.,0.),kI);float sN=sno*(1.-kI),wT=wet*(1.-kI);\n` + src.slice(i).replace(/\bses\b/g, 'S4').replace(/\bsno\b/g, 'sN').replace(/\bwet\b/g, 'wT'); };
 export const selU = { value: -1 }, timeU = { value: 0 };
 export function surface(o = {}, trocken) {                             // trocken: nimmt weder Schnee noch Nässe an (Figuren)
@@ -136,7 +136,7 @@ else if(gt==10)z=mix(vec3(.74,.6,.39),vec3(.88,.76,.54),fbm(p*vec2(.9,2.4)+n))*(
 else if(gt==11){vec2 q=p*vec2(1.3,1.9)+(vec2(vn(p*1.2),vn(p*1.2+9.))-.5)*.5;float ro=floor(q.y);q.x+=h21(vec2(ro,3.));vec2 ce=vec2(floor(q.x),ro),f=min(fract(q),1.-fract(q));float m1=smoothstep(.04,.1+px*2.,min(f.x*.77,f.y*.53));z=mix(vec3(.4,.5,.52),vec3(.62,.7,.68),h21(ce));z=mix(z,mix(vec3(.6,.17,.07),vec3(.66,.4,.22),h21(ce+2.)),step(.82,h21(ce+6.)))*(.85+.3*g);z=mix(z,mix(vec3(.13,.19,.22),z,m1),k);}
 else if(gt==12){vec3 q=cells(p*1.7);float fl=step(.55,q.y)*(1.-smoothstep(.1,.15+px,q.z));vec3 fc=q.y>.92?vec3(.72,.42,.8):q.y>.8?vec3(.93,.45,.6):q.y>.68?vec3(.95,.78,.25):vec3(.95,.93,.88);z=mix(gc,fc,fl*(1.-smoothstep(.1,.4,px)));}
 c=mix(c,z,pw);bh*=1.-pw;}}
-c*=1.-.3*wet*smoothstep(.3,.7,N.y);float s2=sno*smoothstep(.42,.72,N.y+(n-.5)*.3);float tr=pm*(.35+.5*smoothstep(.35,.65,fbm(p*.9)));c=mix(c,vec3(.8,.86,.95)*(.92+.12*g),s2*(1.-tr*.75));bh*=1.-s2*.8;
+c*=1.-.3*wet*smoothstep(.3,.7,N.y);float s2=(1.-kIn(vWp))*sno*smoothstep(.42,.72,N.y+(n-.5)*.3);float tr=pm*(.35+.5*smoothstep(.35,.65,fbm(p*.9)));c=mix(c,vec3(.8,.86,.95)*(.92+.12*g),s2*(1.-tr*.75));bh*=1.-s2*.8;
 diffuseColor.rgb=c;}`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + BUMP);
   }; return m;

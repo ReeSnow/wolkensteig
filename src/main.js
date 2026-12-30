@@ -9,6 +9,7 @@ import { schriften, SCHEIN } from './laeden.js';
 import { kuppelGlas } from './kuppeln.js';
 import { DREHT, wasserradTeile } from './bauten.js';
 import { dampfMeshes } from './dampf.js';
+import { figurenschau } from './figuren.js';
 import { schnee, nacht } from './materials.js';
 import { boeden, DORF, STUFE } from './dorf.js';
 import { surface, groundMat, leafMat, grass, wind, setOverride, ovD, ovT, selU, timeU, paint, clearPaint, setPartRow, copyRow, partD, partT, leafD, leafGone, surfaceDepth } from './materials.js';
@@ -147,7 +148,7 @@ function volk(dt) {
 
 // ---- Spielfigur ----
 const me = person(), wing = wings(); wing.position.set(0, 1.35, -.1); wing.scale.setScalar(.001); me.body.add(wing); scene.add(me);
-const HOME = LEDGES.T0_0, P = { x: HOME.x + 3, y: 0, z: HOME.z + 9, vx: 0, vy: 0, vz: 0, dir: Math.PI, sp: 0, ground: true, glide: false, bank: 0 }; P.y = height(P.x, P.z);
+const HOME = LEDGES.T0_0, P = { x: HOME.x + 3, y: 0, z: HOME.z + 9, vx: 0, vy: 0, vz: 0, dir: Math.PI, sp: 0, ground: true, glide: false, bank: 0 }; P.y = height(P.x, P.z); const schau = figurenschau({ scene, folk, hoehe: height, platz: { x: P.x - 3, z: P.z - .5, ring: HOME } });
 let safe = { ...P }, camYaw = .12, camPitch = .2, camD = 9.5, lookT = -9, playing = false;
 function groundAt(x, z, y) {
   let g = height(x, z);
@@ -254,7 +255,7 @@ function update(dt) {
   jl.forEach((j, i) => { if (j.held) dm.position.set(j.x, j.y + Math.sin(t * .8 + j.p) * .5, j.z); else { const a = j.a + t * j.v; dm.position.set(Math.cos(a) * j.r, j.y + Math.sin(t * .4 + j.p) * 5, Math.sin(a) * j.r); } dm.rotation.set(Math.sin(t * .5 + j.p) * .12, 0, Math.cos(t * .4 + j.p) * .12); dm.scale.setScalar(j.s); dm.updateMatrix(); jelly.setMatrixAt(i, dm.matrix); }); jelly.instanceMatrix.needsUpdate = true;
   for (const b of balls) { const a = b.a + t * b.v; b.g.position.set(Math.cos(a) * b.r, b.y + Math.sin(t * .3 + b.a) * 3, Math.sin(a) * b.r); b.g.position.y += reise.weiche(b.g.position); b.g.rotation.y = t * .05 + b.a; } for (const s of sailers) { const a = Math.sin(t * .012 + s.p) * .5, r = 640 + s.p * 24; s.g.position.set(Math.sin(a) * r, LAKE - .4 + Math.sin(t + s.p) * .2, Math.cos(a) * r); s.g.rotation.y = a + (Math.cos(t * .012 + s.p) > 0 ? 1 : -1) * Math.PI / 2; }
   for (const f of fliers) { const [x, y, z, d] = at((f.q + t * 2.3) % 119); f.g.position.set(x + Math.sin(t * .7 + f.q) * 2, y + Math.sin(t + f.q) * 1.5, z); f.g.rotation.set(0, d, -.2); f.g.body.rotation.x = 1; }
-  volk(dt);
+  volk(dt); schau(dt, P);
   timeU.value = t; waterU.t.value = t; for (const [m, v] of raeder) m.rotation.z = -t * v; wind.value = t; const inB = PB.has(P.x, P.z); lawns.forEach((l, i) => { l.visible = playing && !!i === inB; l.u.ctr.value.set(P.x, P.z); l.u.me.value.set(P.x, P.y, P.z); }); reise.update(t, cam, playing); if (playing) portale.update(T, P, cam); smoke.upd(t); foam.upd(t); therm.upd(t); flow.upd(t); himmel.update(dt, t); if (frames % 6 === 0 || window.__stop) { lodUpd(); atelier.ferne(cam.position); } if (frames % 24 === 0 || window.__stop) ortGruss();
   const c = playing ? me.position : dummy.position.set(0, 90, 0), big = playing ? 62 : 175; if (sun.shadow.camera.right !== big) { Object.assign(sun.shadow.camera, { left: -big, right: big, top: big, bottom: -big }); sun.shadow.camera.updateProjectionMatrix(); }
   const tx = big * 2 / sun.shadow.mapSize.x; sR.crossVectors(UP, sunDir).normalize(); sU.crossVectors(sunDir, sR); const u = Math.round(sR.dot(c) / tx) * tx, v = Math.round(sU.dot(c) / tx) * tx, w = Math.round(sunDir.dot(c) / 4) * 4; sun.target.position.set(0, 0, 0).addScaledVector(sR, u).addScaledVector(sU, v).addScaledVector(sunDir, w); sun.position.copy(sun.target.position).addScaledVector(sunDir, 300);
