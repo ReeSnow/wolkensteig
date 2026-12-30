@@ -2,7 +2,7 @@
 // Belegt jemand eine andere Taste, wird sie hier vor allen anderen Lauschern in die Standardtaste übersetzt.
 export const AKTIONEN = [
   ['Bewegen', [['KeyW', 'Vorwärts'], ['KeyS', 'Rückwärts'], ['KeyA', 'Nach links'], ['KeyD', 'Nach rechts'], ['Space', 'Springen, Gleiten, Hoch'], ['ShiftLeft', 'Langsam, Runter'], ['KeyF', 'Freiflug'], ['KeyV', 'Ansicht wechseln']]],
-  ['Menüs und Werkzeuge', [['KeyE', 'Werkzeuge'], ['KeyI', 'Inventar'], ['KeyQ', 'Nach links drehen'], ['KeyR', 'Nach rechts drehen'], ['KeyM', 'Karte'], ['KeyG', 'Glocke läuten'], ['KeyN', 'Bewohner'], ['KeyH', 'Hauptmenü']]],
+  ['Menüs und Werkzeuge', [['KeyE', 'Werkzeuge'], ['KeyI', 'Inventar'], ['KeyQ', 'Nach links drehen'], ['KeyR', 'Nach rechts drehen'], ['KeyM', 'Karte'], ['KeyG', 'Glocke läuten'], ['KeyT', 'Ansprechen, Eintreten'], ['KeyN', 'Bewohner'], ['KeyH', 'Hauptmenü']]],
 ];
 const ALLE = AKTIONEN.flatMap(g => g[1].map(a => a[0])), NAMEN = { Space: 'Leertaste', ShiftLeft: 'Umschalt', ShiftRight: 'Umschalt rechts', AltLeft: 'Alt', AltRight: 'Alt Gr', CapsLock: 'Feststelltaste', Tab: 'Tabulator', Backspace: 'Rücktaste', ArrowUp: 'Pfeil hoch', ArrowDown: 'Pfeil runter', ArrowLeft: 'Pfeil links', ArrowRight: 'Pfeil rechts', Backquote: '§', Minus: "'", Equal: '^', BracketLeft: 'Ü', BracketRight: '¨', Semicolon: 'Ö', Quote: 'Ä', Backslash: '$', IntlBackslash: '<', Comma: 'Komma', Period: 'Punkt', Slash: '-', Insert: 'Einfügen', Home: 'Pos 1', End: 'Ende', PageUp: 'Bild hoch', PageDown: 'Bild runter' };
 let W = {}, layout = null, horch = null; const melder = [];

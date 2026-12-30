@@ -21,10 +21,10 @@ const ROW = `float sl=floor(mt.z/256.);int row=int(mt.w+.5);bool gone=false;if(m
 export function surfaceDepth() { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = s => { s.uniforms.ovT = { value: ovT }; s.uniforms.ptT = { value: partT }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 mt;attribute vec4 color;uniform highp sampler2D ovT,ptT;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + ROW); }; return m; }   // Gelöschtes wirft keinen Schatten
 // Jahreszeit (Anteile Frühling, Sommer, Herbst, Winter), Schneedecke, Nässe und Nacht: gelten für alle Oberflächen
 export const saison = { value: new THREE.Vector4(1, 0, 0, 0) }, schnee = { value: 0 }, nass = { value: 0 }, nacht = { value: 0 };
-// Gewächshauskuppeln: unter Glas ist immer Sommer, es bleibt trocken und schneefrei; ebenso in der Schmiede (9) und im Zirkuszelt (10). kup: Mitte am Boden und Radius
-export const kuppelU = { value: Array.from({ length: 11 }, () => new THREE.Vector4(0, -999, 0, 0)) };
-export const KIN = 'uniform vec4 kup[11];float kIn(vec3 w){float q=0.;for(int i=0;i<11;i++){vec3 d=w-kup[i].xyz;float r=kup[i].w,h=max(0.,d.y-1.1);if(d.y>-.7&&dot(d.xz,d.xz)+h*h<r*r)q=1.;}return q;}';
-const SU = 'uniform vec4 ses;uniform float sno,wet;' + KIN.replace('d.y>-.7', '(i<10||d.y<3.)&&d.y>-.7'), suni = s => { s.uniforms.ses = saison; s.uniforms.sno = schnee; s.uniforms.wet = nass; s.uniforms.kup = kuppelU; };
+// Gewächshauskuppeln: unter Glas ist immer Sommer, es bleibt trocken und schneefrei; ebenso in der Schmiede (9), im Zirkuszelt (10) und in den Innenräumen (11). kup: Mitte am Boden und Radius
+export const kuppelU = { value: Array.from({ length: 12 }, (_, i) => i < 11 ? new THREE.Vector4(0, -999, 0, 0) : new THREE.Vector4(0, -400, 0, 40)) };
+export const KIN = 'uniform vec4 kup[12];float kIn(vec3 w){float q=0.;for(int i=0;i<12;i++){vec3 d=w-kup[i].xyz;float r=kup[i].w,h=max(0.,d.y-1.1);if(d.y>-.7&&dot(d.xz,d.xz)+h*h<r*r)q=1.;}return q;}';
+const SU = 'uniform vec4 ses;uniform float sno,wet;' + KIN.replace('d.y>-.7', '(i<10||i>10||d.y<3.)&&d.y>-.7'), suni = s => { s.uniforms.ses = saison; s.uniforms.sno = schnee; s.uniforms.wet = nass; s.uniforms.kup = kuppelU; };
 const drin = (src, ku) => { const i = src.indexOf('void main() {') + 13; return src.slice(0, i) + `\nfloat kI=${ku};vec4 S4=mix(ses,vec4(0.,1.,0.,0.),kI);float sN=sno*(1.-kI),wT=wet*(1.-kI);\n` + src.slice(i).replace(/\bses\b/g, 'S4').replace(/\bsno\b/g, 'sN').replace(/\bwet\b/g, 'wT'); };
 export const selU = { value: -1 }, timeU = { value: 0 };
 export function surface(o = {}, trocken) {                             // trocken: nimmt weder Schnee noch Nässe an (Figuren)
