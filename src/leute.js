@@ -29,16 +29,21 @@ function fertig(pos, idx) {                                            // glatte
   for (let i = 0; i < n.count; i++) { const k = [0, 1, 2].map(j => Math.round(pos[i * 3 + j] * 5e3)).join(); M.has(k) ? M.get(k).push(i) : M.set(k, [i]); }
   for (const l of M.values()) if (l.length > 1) { const s = V(0, 0, 0); for (const i of l) s.add(V(n.getX(i), n.getY(i), n.getZ(i))); s.normalize(); for (const i of l) n.setXYZ(i, s.x, s.y, s.z); } return g;
 }
-// ---- Kopf: leicht breites Ei, a = Winkel ab Gesichtsmitte, e = Höhenwinkel
-const KR = [.425, .39, .395], kopf = (a, e, d = 0, pw = 1) => { const c = Math.pow(Math.max(0, Math.cos(e)), pw); return [Math.sin(a) * c * (KR[0] + d), Math.sin(e) * (KR[1] + d), Math.cos(a) * c * (KR[2] + d)]; };
-const aufKopf = (a, e, d = 0) => { const p = V(...kopf(a, e, d)), n = V(p.x / KR[0] ** 2, p.y / KR[1] ** 2, p.z / KR[2] ** 2).normalize(), x = V(0, 1, 0).cross(n).normalize(), y = n.clone().cross(x); return new THREE.Matrix4().makeBasis(x, y, n).setPosition(p); };
+// ---- Chibi-Kopf: hohe runde Stirn, volle Wangen weit unten, kleines Kinn, flacheres Gesicht. a = Winkel ab Gesichtsmitte, e = Höhenwinkel
+const KR = [.392, .412, .392], kopf = (a, e, d = 0, pw = 1) => {
+  const c = Math.pow(Math.max(0, Math.cos(e)), pw), y = Math.sin(e), t = Math.max(0, -y), vorn = Math.max(0, Math.cos(a)), wange = Math.exp(-(((y + .46) / .26) ** 2)) * ss(-.1, .45, Math.cos(a)), kinn = ss(.5, 1, t);
+  let x = Math.sin(a) * c * (1 + .085 * wange * Math.min(1, Math.abs(Math.sin(a)) * 1.6)) * (1 - .2 * kinn), z = Math.cos(a) * c; if (z > 0) z *= 1 - .1 * vorn * c + .05 * wange * (1 - Math.abs(Math.sin(a))) + .04 * kinn; else z *= 1.07 - .2 * ss(.25, 1, t);
+  return [x * (KR[0] + d), (y < 0 ? y * (1 - .05 * ss(.45, 1, t)) : y * 1.02) * (KR[1] + d), z * (KR[2] + d)]; };
+const aufKopf = (a, e, d = 0) => { const p = V(...kopf(a, e, d)), u = V(...kopf(a + .02, e, d)).sub(V(...kopf(a - .02, e, d))), v = V(...kopf(a, e + .02, d)).sub(V(...kopf(a, e - .02, d))), n = u.cross(v).normalize(), x = V(0, 1, 0).cross(n).normalize(), y = n.clone().cross(x); return new THREE.Matrix4().makeBasis(x, y, n).setPosition(p); };
+function kopfnetz(na = 34, nv = 24) { const pos = [], idx = []; for (let v = 0; v <= nv; v++) for (let u = 0; u <= na; u++) pos.push(...kopf(u / na * TAU, lerp(PI / 2, -PI / 2, v / nv))); for (let v = 0; v < nv; v++) for (let u = 0; u < na; u++) { const q = v * (na + 1) + u, b = q + na + 1; idx.push(q, b, q + 1, q + 1, b, b + 1); } return fertig(pos, idx); }
 function fleck(a, e, ra, re) { const pos = [], idx = [], n = 22; for (let i = 0; i <= 3; i++) for (let k = 0; k <= n; k++) { const w = k / n * TAU, r = i / 3; pos.push(...kopf(a + Math.cos(w) * ra * r, e + Math.sin(w) * re * r, .004)); } for (let i = 0; i < 3; i++) for (let k = 0; k < n; k++) { const q = i * (n + 1) + k, b = q + n + 1; idx.push(q, b, q + 1, q + 1, b, b + 1); } const g = fertig(pos, idx); g.userData = { n: n + 1 }; return g; }
-// Haarhülle in einem Stück: saum(a) = Höhenwinkel der Haarkante, haeng(a) = 0 anliegend .. 1 fällt gerade herab
-function haarhuelle({ saum, haeng = () => 0, d = .05, rillen = 0, k = .008 }) {
-  const na = 60, nv = 12, pos = [], idx = []; for (let v = 0; v <= nv + 3; v++) for (let u = 0; u <= na; u++) {
-    const a = u / na * TAU - PI, S = saum(a), h = haeng(a), t = Math.min(1, v / nv), e = lerp(PI / 2, S, t), rand = v <= nv ? Math.sqrt(1 - Math.pow(t, 9) * .8) : [.1, -.25, -.7][v - nv - 1], D = d * (rand + .0) + Math.cos(a * rillen + Math.sin(t * 2.2) * 1.4) * k * ss(.1, .5, t) * (v <= nv ? 1 : 0), p = kopf(a, e, D, e < 0 ? lerp(1, .16, h) : 1); if (v > nv) p[1] += (v - nv - 1) * .02; pos.push(...p); }
+// Haarhülle in einem Stück: saum(a) = Höhenwinkel der Haarkante, haeng(a) = 0 anliegend .. 1 fällt gerade herab, welle(a, t) = Strähnen
+function haarhuelle({ saum, haeng = () => 0, d = .05, welle = () => 0 }) {
+  const na = 108, nv = 12, pos = [], idx = []; for (let v = 0; v <= nv + 3; v++) for (let u = 0; u <= na; u++) {
+    const a = u / na * TAU - PI, S = saum(a), h = haeng(a), t = Math.min(1, v / nv), e = lerp(PI / 2, S, t), rand = v <= nv ? Math.sqrt(1 - Math.pow(t, 7) * .72) : [.1, -.25, -.7][v - nv - 1], D = d * rand + (v <= nv ? welle(a, t) : 0), p = kopf(a, e, D, e < 0 ? lerp(1, .2, h) : 1); if (v > nv) p[1] += (v - nv - 1) * .02; pos.push(...p); }
   for (let v = 0; v < nv + 3; v++) for (let u = 0; u < na; u++) { const q = v * (na + 1) + u, b = q + na + 1; idx.push(q, b, q + 1, q + 1, b, b + 1); } return fertig(pos, idx);
 }
+const spitz = q => 1 - Math.abs(Math.sin(q));                          // 1 an der Strähnenspitze, 0 dazwischen
 const um = (a, m) => { let q = a - m; while (q > PI) q -= TAU; while (q < -PI) q += TAU; return q; };
 
 const GR = 1.1;                                                        // Grösse in der Welt
@@ -66,23 +71,30 @@ export function leute(o = {}) {
   // ---- Kopf
   const kg = new THREE.Group(); kg.position.set(0, 1.4, .01); body.add(kg);
   kg.add(netz(n => {
-    n.add(ball(30, 20), haut, 0, 0, 0, 0, 0, 0, KR);
-    const rot = misch(haut, '#ee7f74', .42); for (const s of [-1, 1]) { const f = fleck(s * .64, -.27, .15, .135), k = f.userData.n; const idx = f.index.array; n.addM(f, (p, i) => misch(rot, haut, [0, .06, .35, 1][Math.floor(idx[i] / k)]), new THREE.Matrix4()); }
-    n.add(schlauch([[-.13, -.235], [-.07, -.29], [0, -.31], [.07, -.29], [.13, -.235]].map(([a, e]) => kopf(a, e, .003)), [.0085, .0105, .0105, .0105, .0085], 8), misch(haut, '#8a3a3a', .72));
-    if (!w) for (const s of [-1, 1]) n.addM(ball(12, 9), haut, new THREE.Matrix4().makeTranslation(s * .425, -.035, -.01).scale(V(.045, .072, .06)));
+    n.add(kopfnetz(), haut);
+    const rot = misch(haut, '#ee7f74', .46); for (const s of [-1, 1]) { const f = fleck(s * .74, -.44, .17, .105), k = f.userData.n, idx = f.index.array; n.addM(f, (p, i) => misch(rot, haut, [0, .06, .35, 1][Math.floor(idx[i] / k)]), new THREE.Matrix4()); }
+    const strich = misch(haut, '#7a3434', .72); n.add(schlauch([[-.085, -.468], [-.045, -.5], [0, -.512], [.045, -.5], [.085, -.468]].map(([a, e]) => kopf(a, e, .002)), [.006, .008, .008, .008, .006], 7), strich);
+    n.addM(ball(10, 8), misch(haut, '#e0705a', .3), aufKopf(0, -.345, .001).scale(V(.017, .0125, .011)));
+    for (const s of [-1, 1]) { n.add(schlauch([[.35, .055], [.42, .085], [.49, .065]].map(([a, e]) => kopf(s * a, e, .001)), [.0045, .0065, .0045], 6), misch(hc, '#2a1626', .3));
+      if (w) continue; n.add(ball(14, 10), haut, s * .402, -.085, -.02, 0, s * .35, 0, [.05, .076, .058]); n.add(ball(10, 8), misch(haut, '#d8695a', .3), s * .422, -.085, .012, 0, s * .5, 0, [.026, .046, .034]); }
     const HL = misch(hc, '#ffe2b0', .16), HD = misch(hc, '#2a1626', .14);
     if (w) {
-      const sch = .3, saum = a => { const q = Math.abs(a), vorn = lerp(.6, .1, Math.pow(clamp(Math.abs(a - sch) / (a > sch ? .72 : 1.2)), 1.25)); return lerp(vorn, -.8 + .16 * ss(1.5, .95, q), ss(.9, 1.2, q)); };
-      n.add(haarhuelle({ saum, haeng: a => ss(.95, 1.3, Math.abs(a)), d: .052, rillen: 11, k: .0055 }), p => misch(HD, HL, ss(-.32, .38, p.y)));
-      for (const s of [-1, 1]) { n.add(ball(16, 12), '#f2c14e', .3 + s * .068, .335, .19, .2, .4, s * .5 + .1, [.072, .05, .03]); } n.add(ball(12, 10), '#e09a34', .3, .335, .2, 0, 0, 0, .03);
+      const sch = .22, st2 = a => (a - sch) * 4.5 + PI / 2, saum = a => { const q = Math.abs(a), vorn = .37 - .2 * ss(.2, 1.1, Math.abs(a - sch)) - .17 * spitz(st2(a)); return lerp(vorn, -.72 - .1 * spitz(a * 4.5), ss(.94, 1.1, q)); };
+      n.add(haarhuelle({ saum, haeng: a => ss(.95, 1.3, Math.abs(a)), d: .054, welle: (a, t) => (spitz(Math.abs(a) < 1 ? st2(a) : a * 4.5) - .35) * .032 * ss(.12, .7, t) }), p => misch(HD, HL, ss(-.32, .4, p.y)));
+      n.add(schlauch([[.02, .42, -.04], [.06, .5, -.02], [.15, .515, .03]], [.03, .026, .008], 8), HL);
+      for (const s of [-1, 1]) {                                       // kurze Zöpfe mit Bändern, Blütenspange
+        for (let i = 0; i < 4; i++) for (const q of [-1, 1]) n.add(ball(10, 8), i % 2 ? HL : hc, s * (.385 + i * .004) + q * .019, -.29 - i * .066, .1 + i * .012, 0, 0, q * .55, [.047 - i * .004, .052 - i * .002, .044 - i * .003]);
+        n.add(new THREE.TorusGeometry(.032, .013, 7, 14), '#f2c14e', s * .397, -.535, .146, PI / 2); n.add(schlauch([[s * .397, -.53, .146], [s * .401, -.59, .152], [s * .395, -.64, .15]], [.03, .036, .01], 8), hc);
+        for (const q of [-1, 1]) n.add(ball(10, 8), '#f2c14e', s * .397 + q * .036, -.532, .182, 0, 0, q * .4, [.036, .025, .016]); }
+      { const M = aufKopf(.72, .5, .07); for (let i = 0; i < 5; i++) { const w5 = i / 5 * TAU; n.addM(ball(10, 8), '#fff6e6', M.clone().multiply(new THREE.Matrix4().makeTranslation(Math.cos(w5) * .042, Math.sin(w5) * .042, .012)).scale(V(.034, .034, .015))); } n.addM(ball(10, 8), '#f2c14e', M.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, .026)).scale(V(.024, .024, .014))); }
     } else {
-      const sch = -.34, saum = a => { const q = Math.abs(a), vorn = lerp(.62, .22, Math.pow(clamp(Math.abs(a - sch) / (a < sch ? .62 : 1.3)), 1.1)) + .075 * Math.abs(Math.sin((a - sch) * 3.6)); let e = lerp(vorn, -.02, ss(.98, 1.14, q)); e = lerp(e, .28, ss(1.2, 1.36, q)); return lerp(e, -.55 + .05 * Math.cos(a * 9), ss(1.76, 2.1, q)); };
-      n.add(haarhuelle({ saum, d: .056, rillen: 9, k: .008 }), p => misch(HD, HL, ss(-.25, .42, p.y)));
-      for (const [x, z, dx, dz, h, r] of [[-.02, -.05, .13, .03, .125, .062], [-.05, -.1, -.1, -.05, .1, .055], [.03, -.14, .06, -.11, .085, .05]]) n.add(schlauch([[x, .37, z], [x + dx * .25, .37 + h * .75, z + dz * .3], [x + dx, .37 + h, z + dz]], [r, r * .85, .012], 9), HL);
+      const sch = -.3, st2 = a => (a - sch) * 4.3 + PI / 2, saum = a => { const q = Math.abs(a), vorn = .42 - .2 * ss(.15, 1.1, Math.abs(a - sch)) - .2 * spitz(st2(a)); let e = lerp(vorn, -.2, ss(1.0, 1.12, q)); e = lerp(e, .16, ss(1.2, 1.36, q)); return lerp(e, -.5 - .14 * spitz(a * 4.5), ss(1.8, 2.08, q)); };
+      n.add(haarhuelle({ saum, d: .056, welle: (a, t) => (spitz(Math.abs(a) < 1.05 ? st2(a) : a * 4.5) - .35) * .036 * ss(.12, .7, t) }), p => misch(HD, HL, ss(-.25, .42, p.y)));
+      for (const [x, z, dx, dz, h, r] of [[.0, -.03, .15, .05, .12, .07], [-.05, -.08, -.13, -.02, .1, .062], [.04, -.14, .05, -.13, .08, .055]]) n.add(schlauch([[x, .4, z], [x + dx * .25, .4 + h * .75, z + dz * .3], [x + dx, .4 + h, z + dz]], [r, r * .85, .01], 9), HL);
     }
   }));
   // Augen einzeln, damit die Figur blinzeln kann
-  const augen = [-1, 1].map(s => { const m = netz(n => { n.add(ball(16, 12), auge, 0, 0, 0, 0, 0, 0, [.036, .046, .009]); n.add(ball(10, 8), '#fffaf0', .011, .016, .0075, 0, 0, 0, [.0115, .0125, .005]); }); m.castShadow = false; const M = aufKopf(s * .37, -.07, .002); m.position.setFromMatrixPosition(M); m.quaternion.setFromRotationMatrix(M); kg.add(m); return m; });
+  const augen = [-1, 1].map(s => { const hellA = misch(auge, '#b8785a', .55), m = netz(n => { n.add(ball(20, 14), p => misch(auge, hellA, ss(-.1, -1, p.y) * .8), 0, 0, 0, 0, 0, 0, [.05, .07, .01]); n.add(ball(12, 8), '#fffaf0', .014, .03, .0075, 0, 0, 0, [.017, .02, .005]); n.add(ball(10, 6), '#fff0dc', -.016, -.032, .0065, 0, 0, 0, [.009, .01, .004]); }); m.castShadow = false; const M = aufKopf(s * .43, -.2, .001); m.position.setFromMatrixPosition(M); m.quaternion.setFromRotationMatrix(M); kg.add(m); return m; });
   // ---- Beine mit runden Stiefeln
   const glied = (x, y, z, fn) => { const p = new THREE.Group(); p.position.set(x, y, z); p.add(netz(fn)); body.add(p); return p; };
   const B = [-1, 1].map(s => glied(s * .115, HY, 0, n => { n.add(schlauch([[0, .1, 0], [0, -.08, 0], [0, -.3, 0]], [.088, .086, .08], 12), hose);
