@@ -100,12 +100,12 @@ function locke(P, W, D = .5, m = 14, n = 8) {
 }
 // ---- Frisuren: glatte Kappe, darüber geschwungene Strähnen
 const HK = new THREE.Color('#cfd6ff');
-export const FRISUREN = { wellen: 'Wellen', dutts: 'Zwei Dutts', seitenzopf: 'Seitenzopf', schwanz: 'Pferdeschwanz', lang: 'Lange Haare', strubbel: 'Strubbel', stachel: 'Stacheln', scheitel: 'Seitenscheitel' };
+export const FRISUREN = { halboffen: 'Halboffen mit Flechtkranz', wellen: 'Wellen', dutts: 'Zwei Dutts', seitenzopf: 'Seitenzopf', schwanz: 'Pferdeschwanz', lang: 'Lange Haare', strubbel: 'Strubbel', stachel: 'Stacheln', scheitel: 'Seitenscheitel' };
 function frisur(n, st, hc, band = '#f2c14e') {
   const F0 = new THREE.Color(hc), mal = k => F0.clone().multiplyScalar(k), T = [1, 1.09, .92], X1 = new THREE.Color(), dkl = F0.r + F0.g + F0.b < .35, ton = i => p => { const unten = 1 - .3 * ss(.05, -.6, p.y), glanz = Math.exp(-(((p.y - .3 - .035 * Math.cos(Math.atan2(p.x, p.z) * 5)) / .075) ** 2)); X1.copy(mal(T[i % 3] * unten * (1 + glanz * (dkl ? .3 : .06)))); if (dkl) X1.lerp(HK, glanz * .06); return X1; };
   let z = 0; const L = (P, W, D = .6, m) => n.add(locke(P, W, D, m, 12), ton(z++)), H = (a, y, d) => kopf(a, Math.asin(y), d), F = (a, y, r) => [Math.sin(a) * r, y, Math.cos(a) * r * .97];
   // oben laufen die Partien der Stirn zum Scheitel p zusammen
-  const zug = st === 'strubbel' ? .8 : .55, oben = p => a => { let q = a; while (q > PI) q -= TAU; return a - (q - p) * zug * (1 - ss(.45, 1.7, Math.abs(q))); }, legen = (p, a0, a1, y0, y1, o) => { const g = oben(p); n.add(partie({ a: [a0, a1], b: [g(a0), g(a1)], y: [y0, y1], ...o }), ton(z++)); };
+  const zug = st === 'strubbel' || st === 'halboffen' ? .8 : .55, oben = p => a => { let q = a; while (q > PI) q -= TAU; return a - (q - p) * zug * (1 - ss(.45, 1.7, Math.abs(q))); }, legen = (p, a0, a1, y0, y1, o) => { const g = oben(p); n.add(partie({ a: [a0, a1], b: [g(a0), g(a1)], y: [y0, y1], ...o }), ton(z++)); };
   // Pony: Grenzen mit Höhe des Saums; o.tief je Partie
   const pony = (p, K, tief, o = {}) => { for (let i = 0; i < K.length - 1; i++) { const M = (K[i][0] + K[i + 1][0]) / 2; legen(p, K[i][0], K[i + 1][0], K[i][1] - .2, K[i + 1][1] - .2, { tief: tief[i], schief: M < p ? .72 : 1.4, d: .068, ...o, ...(o.je ? o.je(i) : {}) }); } };
   const rund = (p, von, N, y, o = {}) => { const g = oben(p); for (let i = 0; i < N; i++) { const an = k => lerp(von, TAU - von, k / N) + (k > 0 && k < N ? Math.sin(k * 2.4 + N) * .11 : 0), a0 = an(i), a1 = an(i + 1), M = (a0 + a1) / 2; n.add(partie({ a: [a0, a1], b: [g(a0), g(a1)], y: [y, y], tief: .2 , schief: M < PI ? .8 : 1.25, ...o, ...(o.je ? o.je(i, N) : {}) }), ton(z++)); } };
@@ -114,7 +114,12 @@ function frisur(n, st, hc, band = '#f2c14e') {
   const schleife = (x, y, zz, g = 1, ry = 0) => { const M = new THREE.Matrix4().compose(V(x, y, zz), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), V(g, g, g)), am = (geo, tx, ty, rz, sk) => n.addM(geo, band, M.clone().multiply(new THREE.Matrix4().compose(V(tx, ty, 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, rz)), V(...sk)))); for (const q of [-1, 1]) { am(ball(12, 8), q * .072, .012, q * .35, [.068, .046, .03]); am(ball(10, 8), q * .035, -.06, -q * .5, [.022, .06, .014]); } am(ball(10, 8), 0, 0, 0, [.026, .028, .036]); };
   const locken = (s, a = 1.12, y1 = -.5, w = .05) => L([H(s * a, .1, .03), F(s * (a + .02), -.12, .425), F(s * (a + .06), y1 * .62, .445), F(s * (a + .02), y1 + .04, .425), F(s * (a + .12), y1 - .03, .45), F(s * (a + .24), y1 + .02, .47)], [w * .7, w, w * .95, w * .85, w * .6, .006], .7, 18);
   const weich2 = [[-1.06, .06], [-.56, .36], [-.08, .46], [.34, .58], [.72, .42], [1.06, .06]];
-  if (st === 'wellen') { rund(.34, 1.06, 6, -1.0, { haeng: .9, tief: .22, aus: .15, welle: .04, d: .075, nq: 22 }); pony(.34, weich2, [.17, .2, .2, .2, .17]); }
+  if (st === 'halboffen') { rund(-.42, 1.2, 6, -1.42, { haeng: .85, tief: .22, aus: .05, welle: .028, d: .07, nq: 24 });
+    pony(-.42, [[-1.22, .1], [-.42, .8], [.1, .42], [.66, .24], [1.22, .06]], [.36, .2, .17, .25], { d: .08, je: i => ({ schief: [.6, 1.55, 1.45, 1.6][i], spitz: [.3, .2, .15, .3][i], aus: [.04, .01, .02, .06][i] }) });
+    for (const s of [-1, 1]) { locken(s, 1.1, -.66, .055);             // Flechtkranz von der Schläfe zum Dutt
+      for (let i = 0; i < 15; i++) { const t = i / 14, a = s * lerp(1.1, 2.86, t), P = kopf(a, Math.asin(lerp(.2, .64, t)), .07), q = i % 2 ? 1 : -1, g = ball(14, 10), U = g.attributes.uv; for (let k = 0; k < U.count; k++) U.setX(k, U.getX(k) * .45); n.add(g, ton(i), P[0], P[1] + q * .016, P[2], 0, a, s * (.2 + q * .62), [.057, .034, .04]); } }
+    kugel(0, .4, -.2, .135, 1); schleife(0, .32, -.335, 1.35, PI); }
+  else if (st === 'wellen') { rund(.34, 1.06, 6, -1.0, { haeng: .9, tief: .22, aus: .15, welle: .04, d: .075, nq: 22 }); pony(.34, weich2, [.17, .2, .2, .2, .17]); }
   else if (st === 'dutts') { rund(0, 1.06, 5, -.5, { tief: .16, d: .06 }); pony(0, [[-1.06, .08], [-.6, .26], [-.02, .5], [.6, .26], [1.06, .08]], [.2, .26, .26, .2]); for (const s of [-1, 1]) { kugel(s * .29, .4, -.05, .155, s); n.add(new THREE.TorusGeometry(.092, .026, 8, 20), band, s * .225, .3, -.045, 0, 0, s * -.65 + PI / 2 * 0, 1); locken(s); } }
   else if (st === 'seitenzopf') { rund(.5, 1.06, 5, -.55, { tief: .17, d: .065 }); pony(.5, [[-1.06, .02], [-.6, .32], [-.08, .46], [.5, .58], [1.06, .08]], [.18, .2, .22, .2]);
     const X = i => .4 - i * .004, Y = i => -.17 - i * .088, Zz = i => .15 + i * .02; for (let i = 0; i < 6; i++) { const w = lerp(.08, .052, i / 5), q = i % 2 ? 1 : -1; for (const s of [q, -q]) n.add(ball(14, 10), ton(s > 0 ? 0 : 1), X(i) + s * w * .42, Y(i) - (s === q ? 0 : .044), Zz(i) + (s === q ? .012 : 0), 0, 0, s * .75, [w * .68, w * .98, w * .72]); }
@@ -143,16 +148,16 @@ export function leute(o = {}) {
     else { n.add(dreh([[.2, .535], [.232, .54], [.238, .557], [.23, .575], [.2, .578]], 28), ak, 0, 0, 0, 0, 0, 0, [1, 1, SZ + .01]); n.add(hellUnten(dreh([[0, .44], [.1, .445], [.17, .465], [.208, .505], [.219, .555], [0, .565]], 28)), hose, 0, 0, 0, 0, 0, 0, [1, 1, .7]); }
   }));
   // ---- Kopf
-  const kg = new THREE.Group(); kg.position.set(0, 1.408, .012); kg.scale.setScalar(.87); body.add(kg);
+  const kg = new THREE.Group(); kg.position.set(0, 1.386, .012); kg.scale.setScalar(.87); body.add(kg);
   kg.add(netz(n => {
     n.add(hellUnten(kopfnetz()), haut);
     const rot = misch(haut, '#ee7f74', .42); for (const s of [-1, 1]) { const f = fleck(s * .8, -.68, .17, .11), k = f.userData.n, idx = f.index.array; hellUnten(f); n.addM(f, (p, i) => misch(rot, haut, [0, .06, .35, 1][Math.floor(idx[i] / k)]), new THREE.Matrix4()); }
     const strich = misch(haut, '#7a3a30', .75); n.add(schlauch([[-.13, -.775], [-.075, -.82], [0, -.836], [.075, -.82], [.13, -.775]].map(([a, e]) => kopf(a, e, .002)), [.005, .0065, .007, .0065, .005], 7), strich);
     n.addM(ball(14, 10), misch(haut, '#e8866a', .16), aufKopf(0, -.565, -.004).scale(V(.028, .02, .024)));
     for (const s of [-1, 1]) { n.add(schlauch((w ? [[.3, -.055], [.43, -.005], [.58, -.01], [.7, -.065]] : [[.3, -.06], [.43, -.02], [.58, -.025], [.7, -.07]]).map(([a, e]) => kopf(s * a, e, .003)), w ? [.004, .0085, .008, .002] : [.006, .0105, .009, .003], 8), misch(hc, '#2a1626', .35));
-      if (['wellen', 'lang'].includes(o.frisur || (w ? 'wellen' : ''))) continue; n.add(ball(18, 12), haut, s * .408, -.2, -.02, 0, s * .32, s * -.1, [.082, .095, .046]); n.add(ball(14, 10), misch(haut, '#d8695a', .2), s * .418, -.2, .012, 0, s * .4, s * -.1, [.053, .065, .03]); }
+      if (['wellen', 'lang', 'halboffen'].includes(o.frisur || (w ? 'halboffen' : ''))) continue; n.add(ball(18, 12), haut, s * .408, -.2, -.02, 0, s * .32, s * -.1, [.082, .095, .046]); n.add(ball(14, 10), misch(haut, '#d8695a', .2), s * .418, -.2, .012, 0, s * .4, s * -.1, [.053, .065, .03]); }
   }));
-  { const h = new Netz(); frisur(h, o.frisur || (w ? 'wellen' : 'strubbel'), hc, o.band); kg.add(h.mesh(haarMat)); }
+  { const h = new Netz(); frisur(h, o.frisur || (w ? 'halboffen' : 'strubbel'), hc, o.band); kg.add(h.mesh(haarMat)); }
   // Augen einzeln, damit die Figur blinzeln kann
   const augen = [-1, 1].map(s => { const m = new THREE.Mesh(augenflaeche(s), augenstoff(s, w, o.iris || (w ? '#4f9d86' : '#a06a38'), false)), zu = new THREE.Mesh(m.geometry, augenstoff(s, w, '', true)); zu.visible = false; m.renderOrder = zu.renderOrder = 1; kg.add(m, zu); return [m, zu]; });
   // ---- Beine mit runden Stiefeln
@@ -170,7 +175,7 @@ export function leute(o = {}) {
   let ph = 0, zeit = Math.random() * 9, wk = 0; const phase = Math.random() * 4;
   g.anim = (dt, sp = 0, luft = 0, winken = 0) => {
     ph += dt * (4.6 + sp * 1.25); zeit += dt; const k = Math.min(1, sp / 4), s = Math.sin(ph) * .8 * k, at = Math.sin(zeit * 1.9); wk += ((winken && !luft ? 1 : 0) - wk) * (1 - Math.exp(-dt * 7));
-    B.forEach((b, i) => { b.rotation.x = luft ? .45 - i * .3 : i ? s : -s; }); A.forEach((a, i) => { const v = i ? 1 : -1, hoch = i ? wk : 0; a.rotation.x = luft === 2 ? 0 : (i ? -s : s) * .75 * (1 - hoch) - hoch * .25; a.rotation.z = v * lerp(luft === 2 ? 1.75 : luft ? 1.1 : (w ? .47 : .42) + at * .025 * (1 - k), 1.82 + Math.sin(zeit * 9) * .24, hoch); });
+    B.forEach((b, i) => { b.rotation.x = luft ? .45 - i * .3 : i ? s : -s; }); A.forEach((a, i) => { const v = i ? 1 : -1, hoch = i ? wk : 0; a.rotation.x = luft === 2 ? 0 : (i ? -s : s) * .75 * (1 - hoch) - hoch * .62; a.rotation.z = v * lerp(luft === 2 ? 1.75 : luft ? 1.1 : (w ? .47 : .42) + at * .025 * (1 - k), 1.82 + Math.sin(zeit * 9) * .24, hoch); });
     body.position.y = Math.abs(Math.sin(ph)) * .06 * k; body.scale.set(GR - at * .006 * (1 - k), GR + at * .009 * (1 - k), GR - at * .006 * (1 - k)); body.rotation.z = Math.sin(ph) * .045 * k; kg.rotation.z = -Math.sin(ph) * .03 * k + Math.sin(zeit * .6) * .035 * (1 - k) + wk * .09; kg.rotation.x = Math.sin(zeit * .47) * .025;
     const zu = (zeit + phase) % 4.3 < .13; for (const [m, z] of augen) { m.visible = !zu; z.visible = zu; }
   };
