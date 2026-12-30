@@ -1,0 +1,10 @@
+haus@114,34,-33 Zuckerbäcker Florint
+haus@116,34,-21 Antiquariat
+haus@43,54,95 Schule
+haus@46,90,71 Atelier für Kleider
+haus@48,20,195 Gasthaus zum goldenen Kessel
+haus@-173,20,102 Uhrmacher mit Werkstatt
+haus@-153,20,129 Alchemielabor
+haus@-191,21,100 Kleiderboutique
+haus@-102,21,190 Schmiede
+steinbau@0,36,112 Rathaus

@@ -1,6 +1,6 @@
-import { createGlocken } from './glocken.js';
+import './det.js';   // muss immer zuerst kommen: sorgt dafür, dass die Stadt überall gleich ausgewürfelt wird
 import { symbole } from './symbole.js';
-import './det.js';
+import { createGlocken } from './glocken.js';
 import * as THREE from 'three';
 import { LEDGES, CLEFTS, WAYS, WIND, cleftOff, cleftY, wayDist, pol, LAKE, TOP, passX, HARB, GATE, TAU, face } from './layout.js';
 import { PA, PB, PC, coarseSkip, height, inCleft, inPool, lerp, ss, rnd, noise, reseed } from './terrain.js';
