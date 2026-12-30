@@ -154,3 +154,7 @@ input[type=range]{margin-left:0;margin-right:0}#tbody,#fopt,#eleib,#fliste,#igri
 #rede:not([hidden])~#keys{visibility:hidden}
 #tools header{gap:4px}#tools header [role=tab]{padding:6px 7px;font-size:16px}#tools header #tklapp{padding:4px 7px;font-size:15px;min-width:0;flex:none}
 #tun{width:max-content}
+/* Wegweiser: Icon, nächster Schritt, Rest */
+.innen #pov{display:none!important}#wegziel{padding:10px 14px 11px 13px;gap:14px}#wegziel .med{--m:46px;display:grid}#wzic{display:block;transition:transform .25s}#wztext{display:block;line-height:1.2;min-width:0}#wztext b{display:block;font-size:19px}#wztext small{display:block;font-size:15px;opacity:.92;font-weight:400}#wzic .links svg{transform:rotate(-90deg)}#wzic .rechts svg{transform:rotate(90deg)}#wzic .um svg{transform:rotate(180deg)}@media(max-width:640px){#wegziel{width:max-content;gap:10px;padding:8px 10px}#wegziel .med{--m:38px}#wztext b{font-size:16px}#wztext small{font-size:14px}}
+@media(prefers-reduced-motion:reduce){#wzic{transition:none}}
+@media(min-width:641px) and (max-width:1330px){#wegziel{top:calc(82px + var(--t))}}
