@@ -36,7 +36,7 @@ Danach im Browser `http://localhost:8123` öffnen.
 - `src/build.js`, `src/house.js`, `src/bauten.js`: Stadt und Gebäude
 - `src/leute.js`: Figuren mit Frisuren, Kleidung und Zubehör
 - `src/bewohner.js`: Figuren-Editor und die gestalteten Bewohner in der Stadt
-- `src/vorschlaege.js`: Entwürfe für Frisuren, Kleider, Hüte und Mäntel (noch nicht im Spiel wählbar)
+- `src/garderobe.js`: weitere Frisuren, Kleider, Hüte, Mäntel, Rucksäcke, Waffen und Schilde mit Familienwappen
 - `vendor/`: Three.js
 - `fonts/`: Schriften Federo und Overlock
 
