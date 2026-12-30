@@ -127,3 +127,11 @@ input[type=range]{appearance:none;-webkit-appearance:none;background:none;cursor
 @media(max-width:820px){.slot{width:clamp(26px,calc((100vw - 98px)/9),58px);height:clamp(26px,calc((100vw - 98px)/9),58px)}#leiste{gap:6px}}
 @media(max-width:640px){.tooling #note{bottom:auto;top:calc(152px + var(--t))}#bar button{font-size:11px;letter-spacing:-.01em}#einst h2{font-size:26px}#einst header,#figur>header{gap:9px}#einst header .chip{padding:6px 12px;flex:none}}
 #go:disabled{font-size:calc(22*var(--u))}#got,#zielb span{white-space:nowrap}
+/* Leiste oben links: nur Icons, der Name erscheint beim Darüberfahren */
+#bar{gap:6px}#bar button{position:relative;width:54px;height:54px;padding:0!important;border-radius:11px}#bar .med{--m:36px}
+#bar button>span:last-child{position:absolute;left:50%;top:calc(100% + 9px);transform:translateX(-50%);white-space:nowrap;font-size:15px;letter-spacing:0;line-height:1.2;background:#f6e6c4;color:#3a2014;text-shadow:none;border-radius:7px;padding:3px 10px 4px;box-shadow:0 0 0 2px #7a4a24;opacity:0;pointer-events:none;transition:opacity .12s;z-index:3}
+@media(hover:hover){#bar button:hover>span:last-child{opacity:1}}#bar button:focus-visible>span:last-child{opacity:1}#bar button:first-child>span:last-child{left:0;transform:none}
+#env{overflow:hidden auto}#env select,#env input{max-width:100%;min-width:0}#env input[type=range]{margin:0}
+@media(max-width:900px),(max-height:520px){#bar button{width:48px;height:48px}#bar .med{--m:32px}}
+@media(max-width:640px){#bar{right:auto}#bar button{flex:none;width:48px;height:48px}#bar .med{--m:32px}.tooling #note{top:calc(138px + var(--t))}}
+input[type=range]{margin-left:0;margin-right:0}#tbody,#fopt,#eleib,#fliste,#igrid{overflow-x:hidden}
