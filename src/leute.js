@@ -14,7 +14,7 @@ float hz(float n){return fract(sin(n*91.17+3.7)*4375.85);}
 // eine Lage Strähnen: x = Linie am Rand, y = Lage in der Strähne, z = Zufall
 vec3 lage(float u,float k,float v){float q=u*k+sin(v*5.+u*2.3)*.16,c=floor(q),f=q-c,h=hz(c+k*17.),w=fwidth(q),d=min(f,1.-f),an=1.-smoothstep(.35,1.1,w);float dick=(.035+.075*h)*smoothstep(.12+.3*h,.55+.3*h,v);return vec3((1.-smoothstep(dick,dick+w*1.3+.02,d))*step(.004,dick)*an,f,h);}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-if(vS.y>-.5){float v=clamp(vS.y,0.,1.);vec3 A=lage(vS.x,1.,v),B=lage(vS.x+7.3,2.,v),c=diffuseColor.rgb;if(uA>0.){float sq=vS.x+sin(v*5.+vS.x*2.3)*.16,sc=floor(sq),sf=sq-sc,sm;if(uA>1.){float sa=abs(atan(vO.x,vO.z));sm=smoothstep(.56,.6,sa)*smoothstep(1.24,1.2,sa);}else sm=step(1.-uA,hz(sc*3.7+11.))*smoothstep(0.,.07+fwidth(sq),min(sf,1.-sf));c=mix(c,uS*mix(1.,.82,v),sm);}float hl=dot(c,vec3(.3,.6,.1));
+if(vS.y>-.5){float v=clamp(vS.y,0.,1.);vec3 A=lage(vS.x,1.,v),B=lage(vS.x+7.3,2.,v),c=diffuseColor.rgb;if(uA>0.){float sg=uA>1.?1.25:uA<.3?2.3:1.25,sq=(vS.x+sin(v*4.+vS.x*1.1)*.1)/sg,sc=floor(sq),r1=hz(sc*3.7+11.),r2=hz(sc*5.3+2.),sw=(uA>1.?mix(.3,.42,r2):mix(.12,.44,r2*r2)*(uA<.3?.8:1.))*mix(1.,.86,v),sd=abs(sq-sc-mix(.34,.66,r1)),sf=fwidth(sq)+.02,sm=smoothstep(sw*.62+sf,sw*.62-sf,sd)*smoothstep(r1*.16-.01,r1*.16+.05,v+.05);if(uA>1.){float sa=abs(atan(vO.x,vO.z));sm*=smoothstep(.5,.56,sa)*smoothstep(1.28,1.2,sa);}sm*=smoothstep(1.,3.5,fwidth(vS.x)/max(length(fwidth(vO)),1e-6));c=mix(c,uS*mix(1.,.82,v),sm);}float hl=dot(c,vec3(.3,.6,.1));
 vec3 tief=c*mix(vec3(.62,.54,.6),vec3(.5),.3),licht=c*(1.75-.35*hl)+vec3(.1,.07,.035);
 c*=mix(1.06,.8,smoothstep(.45,1.,v));c*=.96+.08*A.z;
 c=mix(c,tief,A.x*.5);c=mix(c,tief,B.x*.18);
