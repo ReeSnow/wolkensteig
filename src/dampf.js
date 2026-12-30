@@ -1,0 +1,19 @@
+// Rauch, Dampf, Blasen und Rauchringe. Alles bewegt sich im Shader, hier steht nur, wo etwas austritt.
+// dampf(x, y, z, { art: 'rauch' | 'dampf' | 'blase' | 'ring' | 'funke', c: Farbe, r: Grösse, h: Steighöhe, n: Anzahl, v: Tempo, p: Anteil der Zeit, in der etwas kommt, zx, zz: Austrittsrichtung })
+import * as THREE from 'three';
+export const DAMPF = []; export const dampf = (x, y, z, o = {}) => DAMPF.push({ x, y, z, art: 'rauch', c: '#f1ede6', r: .5, h: 6, n: 8, v: .14, p: 1, zx: 0, zz: 0, ...o });
+const ART = { rauch: 0, dampf: 1, blase: 2, ring: 3, funke: 4 };
+export function dampfMeshes({ zeit, licht, nebel }) {
+  const gruppe = new THREE.Group(), bau = (geo, L) => { if (!L.length) return; const g = new THREE.InstancedBufferGeometry(); g.index = geo.index; g.setAttribute('position', geo.attributes.position); g.setAttribute('normal', geo.attributes.normal); const A = [], B = [], C = [], D = [], c = new THREE.Color(); let q = 7; const z = () => (q = q * 16807 % 2147483647) / 2147483647; L.forEach((e, i) => { for (let k = 0; k < e.n; k++) { A.push(e.x, e.y, e.z, k / e.n + i * .137); B.push(e.r, e.h, e.v, e.p); c.set(e.c); const s = 1 + (z() - .5) * .16; C.push(c.r * s, c.g * s, c.b * s, ART[e.art]); D.push(e.zx, e.zz, z(), z()); } });
+    for (const [n, a] of [['a', A], ['b', B], ['c', C], ['d', D]]) g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(a), 4)); g.instanceCount = A.length / 4;
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: zeit, k: licht, fg: { value: nebel } }, vertexShader: `attribute vec4 a,b,c,d;uniform float t;varying vec3 vc,vn,vw;varying float al,ar;
+void main(){float T=t*b.z+a.w*(1.+floor(d.w*2.)),q=fract(T),cy=floor(T);float an=step(fract(sin(cy*12.9+floor(a.x*7.)+(c.a>2.5?0.:d.z*0.))*43758.5),b.w);ar=c.a;vec3 p=a.xyz,s=vec3(1.);float r=b.x,w=d.z*6.283;
+if(ar<1.5){float e=1.-pow(1.-min(1.,q*4.),2.);p.xz+=d.xy*e*b.y*.38;p.y+=b.y*(ar<.5?q:q*q*.75+q*.12);p.xz+=vec2(.79,.61)*q*q*b.y*.42+vec2(sin(w+q*5.+t*.4),cos(w*1.7+q*4.))*r*(.25+q*.8);s=vec3(r*(.32+q*1.25)*smoothstep(0.,.08,q)*smoothstep(1.,.62,q))*(.75+.5*d.w);al=ar<.5?.82-.45*q:.62*(1.-q);}
+else if(ar<2.5){p.y+=b.y*q;p.xz+=vec2(.79,.61)*q*q*b.y*.25+vec2(sin(w+q*9.+t),cos(w*2.+q*7.+t*.8))*r*(1.+q*3.);s=vec3(r*(.45+.9*d.w)*smoothstep(0.,.1,q)*(1.-step(.96-d.z*.35,q)));al=1.;}
+else if(ar<3.5){p.y+=b.y*(q*.9+.1*sqrt(q));p.xz+=vec2(.79,.61)*q*q*b.y*.18;s=vec3(r*(.5+q*2.),r*(.62-.3*q),r*(.5+q*2.));al=.85*smoothstep(0.,.08,q)*smoothstep(1.,.45,q);}
+else{p.y+=b.y*q;p.xz+=vec2(sin(w+q*11.),cos(w*3.+q*8.))*r*3.*q;s=vec3(r*(1.-q));al=1.;}
+s*=an;vec3 n=normal;vec3 v=position;if(ar<1.5)v*=1.+.16*sin(v.x*4.+w)+.12*sin(v.y*5.+w*2.);v=v*s+p;vn=normalize(n);vw=v;vc=c.rgb;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}`, fragmentShader: `uniform vec3 k,fg;varying vec3 vc,vn,vw;varying float al,ar;void main(){vec3 V=normalize(cameraPosition-vw),n=normalize(vn);float D=distance(cameraPosition,vw),f=abs(dot(n,V));vec3 c;float o;if(ar>1.5&&ar<2.5){float e=pow(1.-f,1.8);float gl=pow(max(0.,dot(n,normalize(vec3(.4,.75,.5)))),24.);c=mix(vc,vec3(.75,.9,1.)+.25*cos(6.283*(f*1.3+vec3(0.,.33,.67))),.45)+gl;o=.16+.75*e+gl;c*=mix(vec3(.55),vec3(1.),k);}else if(ar>3.5){c=vc*1.3;o=1.;}else{float l=.62+.38*smoothstep(-.6,.8,n.y+.25*n.x);c=vc*l*mix(vec3(.12),vec3(1.12),k);o=al*(ar>2.5?.9:smoothstep(.0,.55,f));}c=mix(c,fg,smoothstep(130.,1250.,D));gl_FragColor=vec4(c,o);
+#include <colorspace_fragment>
+}` })); m.frustumCulled = false; m.renderOrder = 4; gruppe.add(m); };
+  const nah = a => DAMPF.filter(e => a.includes(e.art)); bau(new THREE.IcosahedronGeometry(1, 2), nah(['rauch', 'dampf'])); bau(new THREE.SphereGeometry(1, 16, 12), nah(['blase', 'funke'])); bau(new THREE.TorusGeometry(1, .26, 8, 26).rotateX(Math.PI / 2), nah(['ring'])); return gruppe;
+}

@@ -7,6 +7,8 @@ import { C, Batch, Leaves } from './kit.js';
 import { TG } from './house.js';
 import { schriften, SCHEIN } from './laeden.js';
 import { kuppelGlas } from './kuppeln.js';
+import { DREHT, wasserradTeile } from './bauten.js';
+import { dampfMeshes } from './dampf.js';
 import { schnee, nacht } from './materials.js';
 import { boeden, DORF, STUFE } from './dorf.js';
 import { surface, groundMat, leafMat, grass, wind, setOverride, ovD, ovT, selU, timeU, paint, clearPaint, setPartRow, copyRow, partD, partT, leafD, leafGone, surfaceDepth } from './materials.js';
@@ -92,6 +94,8 @@ function puffs(n, mat, set) { const m = new THREE.InstancedMesh(ico, mat, Math.m
 const cloudMat = new THREE.MeshLambertMaterial({ color: '#f4f1ea', emissive: '#dfe6ea', emissiveIntensity: .22 });
 const smokeMat = new THREE.MeshLambertMaterial({ color: '#e9e6df', transparent: true, opacity: .32, depthWrite: false, emissive: '#cfd3d4', emissiveIntensity: .15 });
 const smoke = puffs(chimneys.length * 5, smokeMat, (i, t, o) => { const c = chimneys[i / 5 | 0], k = ((t * .16 + i * .2 + (i / 5 | 0) * .37) % 1); o.position.set(c[0] + k * k * 3.5, c[1] + k * 7, c[2] + Math.sin(i + k * 4) * .3); o.scale.setScalar((.13 + k * .34) * Math.min(1, (1 - k) * 3)); });
+scene.add(dampfMeshes({ zeit: waterU.t, licht: waterU.k, nebel: scene.fog.color }));
+const raeder = DREHT.map(d => { const b = new Batch(); wasserradTeile(b); const m = b.mesh(surf), g = new THREE.Group(); m.castShadow = m.receiveShadow = true; g.add(m); g.position.set(d.x, d.y, d.z); g.rotation.y = d.ry + Math.PI / 2; g.scale.setScalar(d.r); scene.add(g); return [m, d.v]; });
 const falls = CLEFTS.flatMap(c => c.steps.map(([r, y]) => { const [x, z] = pol(c.th + .03 * Math.sin(r * .07), r + 2); return [x, Math.max(y + 1.5, 19), z, c.w]; }));
 const foam = puffs(falls.length * 16, cloudMat, (i, t, o) => { const [x, y, z, w] = falls[i % falls.length], a = i * 2.4, k = (t * .5 + i * .17) % 1; o.position.set(x + Math.cos(a) * w * (i % 7) / 6, y + Math.sin(k * 3.14) * 1.2 - .6, z + Math.sin(a) * w * (i % 5) / 5); o.scale.setScalar(.45 + Math.sin(k * 3.14) * .75); });
 // ---- Windkanal rund um den Berg und Aufwinde ----
@@ -219,7 +223,7 @@ const hinted = {}; function hint(k) { if (hinted[k]) return; hinted[k] = 1; note
 
 function goto(p) { Object.assign(P, { x: p.x, z: p.z, vx: 0, vy: 0, vz: 0, sp: 0, glide: false, ground: true, dir: p.dir }); P.y = groundAt(P.x, P.z, p.y ?? height(P.x, P.z) + 1); camYaw = p.dir + Math.PI; camPitch = pov ? .02 : .18; lookT = T; }
 const lp = (id, name) => { const l = LEDGES[id]; let x = l.x, z = l.z, b = -1; for (let i = 0; i < 40; i++) { const a = i * 2.4, r = l.r * .8 * Math.sqrt(i / 40), X = l.x + Math.cos(a) * r, Z = l.z + Math.sin(a) * r; const c = Math.min(...[9, ...CH.at(X, Z).map(c => { const q = loc(c, X, Z); return Math.max(Math.abs(q[0]) - c.hw, Math.abs(q[1]) - c.hd); })]); if (c > b) { b = c; x = X; z = Z; } } return { name, x, z, y: l.y + .5, dir: l.th + Math.PI }; };
-const places = [lp('T0_0', 'Rathausplatz'), { name: 'Palast', x: 0, z: 20, y: TOP + 1, dir: Math.PI }, lp('T2_2', 'Mittlerer Hafenplatz'), lp('T4_3', 'Oberer Hafenplatz'), { name: 'Dorfplatz', ziel: [0, 208], x: 3, z: 226, y: 22, dir: Math.PI }, { name: 'Hufeisentreppe', x: 0, z: 172, y: 22, dir: Math.PI }, { name: 'Gebirgspass', x: passX(330), z: 330, y: 40, dir: Math.PI }, { name: 'Haupttor', x: 0, z: 498, y: 12, dir: Math.PI }, { name: 'Seehafen', x: 0, z: 528, y: 12, dir: Math.PI }];
+const places = [lp('T0_0', 'Rathausplatz'), { name: 'Palast', x: 0, z: 20, y: TOP + 1, dir: Math.PI }, lp('T2_2', 'Mittlerer Hafenplatz'), lp('T4_3', 'Oberer Hafenplatz'), { name: 'Marktplatz', ziel: [0, 208], x: 3, z: 226, y: 22, dir: Math.PI }, { name: 'Hufeisentreppe', x: 0, z: 172, y: 22, dir: Math.PI }, { name: 'Gebirgspass', x: passX(330), z: 330, y: 40, dir: Math.PI }, { name: 'Haupttor', x: 0, z: 498, y: 12, dir: Math.PI }, { name: 'Seehafen', x: 0, z: 528, y: 12, dir: Math.PI }];
 const atelier = createAtelier({ scene, cam, R, town, detail, grounds, ivyM, orig, V, surf, glow: glowMat, lm, lmOf, OBJS, LEAFG, CH, colliders, height, groundAt, loc, himmel, schein: SCHEIN });
 const portale = createPortale({ scene, surf, glow: glowMat, lm: leafMat(4), DH, solid, groundAt, note, innen: (x, y, z) => atelier.inside(x, y, z, .5), offen: () => editor.isOpen(), reise: p => { goto(p); if (!pov) camYaw = p.dir + Math.PI; safe = { x: P.x, y: P.y, z: P.z }; } });
 atelier.link(portale);
@@ -251,7 +255,7 @@ function update(dt) {
   for (const b of balls) { const a = b.a + t * b.v; b.g.position.set(Math.cos(a) * b.r, b.y + Math.sin(t * .3 + b.a) * 3, Math.sin(a) * b.r); b.g.position.y += reise.weiche(b.g.position); b.g.rotation.y = t * .05 + b.a; } for (const s of sailers) { const a = Math.sin(t * .012 + s.p) * .5, r = 640 + s.p * 24; s.g.position.set(Math.sin(a) * r, LAKE - .4 + Math.sin(t + s.p) * .2, Math.cos(a) * r); s.g.rotation.y = a + (Math.cos(t * .012 + s.p) > 0 ? 1 : -1) * Math.PI / 2; }
   for (const f of fliers) { const [x, y, z, d] = at((f.q + t * 2.3) % 119); f.g.position.set(x + Math.sin(t * .7 + f.q) * 2, y + Math.sin(t + f.q) * 1.5, z); f.g.rotation.set(0, d, -.2); f.g.body.rotation.x = 1; }
   volk(dt);
-  timeU.value = t; waterU.t.value = t; wind.value = t; const inB = PB.has(P.x, P.z); lawns.forEach((l, i) => { l.visible = playing && !!i === inB; l.u.ctr.value.set(P.x, P.z); l.u.me.value.set(P.x, P.y, P.z); }); reise.update(t, cam, playing); if (playing) portale.update(T, P, cam); smoke.upd(t); foam.upd(t); therm.upd(t); flow.upd(t); himmel.update(dt, t); if (frames % 6 === 0 || window.__stop) { lodUpd(); atelier.ferne(cam.position); } if (frames % 24 === 0 || window.__stop) ortGruss();
+  timeU.value = t; waterU.t.value = t; for (const [m, v] of raeder) m.rotation.z = -t * v; wind.value = t; const inB = PB.has(P.x, P.z); lawns.forEach((l, i) => { l.visible = playing && !!i === inB; l.u.ctr.value.set(P.x, P.z); l.u.me.value.set(P.x, P.y, P.z); }); reise.update(t, cam, playing); if (playing) portale.update(T, P, cam); smoke.upd(t); foam.upd(t); therm.upd(t); flow.upd(t); himmel.update(dt, t); if (frames % 6 === 0 || window.__stop) { lodUpd(); atelier.ferne(cam.position); } if (frames % 24 === 0 || window.__stop) ortGruss();
   const c = playing ? me.position : dummy.position.set(0, 90, 0), big = playing ? 62 : 175; if (sun.shadow.camera.right !== big) { Object.assign(sun.shadow.camera, { left: -big, right: big, top: big, bottom: -big }); sun.shadow.camera.updateProjectionMatrix(); }
   const tx = big * 2 / sun.shadow.mapSize.x; sR.crossVectors(UP, sunDir).normalize(); sU.crossVectors(sunDir, sR); const u = Math.round(sR.dot(c) / tx) * tx, v = Math.round(sU.dot(c) / tx) * tx, w = Math.round(sunDir.dot(c) / 4) * 4; sun.target.position.set(0, 0, 0).addScaledVector(sR, u).addScaledVector(sU, v).addScaledVector(sunDir, w); sun.position.copy(sun.target.position).addScaledVector(sunDir, 300);
 }
