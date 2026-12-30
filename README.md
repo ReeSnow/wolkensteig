@@ -25,6 +25,7 @@ Danach im Browser `http://localhost:8123` öffnen.
 | E | Werkzeuge für Notizen und Gestaltung |
 | I | Inventar |
 | M | Karte |
+| G | Glocke am Steg läuten und ein Schiff rufen |
 | N | Bewohner gestalten, an einen Ort setzen |
 | H | Hauptmenü mit Einstellungen (Farbfilter, Tastenbelegung) |
 | F | Freiflug |
@@ -40,6 +41,7 @@ Danach im Browser `http://localhost:8123` öffnen.
 - `src/bewohner.js`: Figuren-Editor und die gestalteten Bewohner in der Stadt
 - `src/garderobe.js`: weitere Frisuren, Kleider, Hüte, Mäntel, Rucksäcke, Waffen und Schilde mit Familienwappen
 - `src/reisende.js`: Bewohner, die mit Liften, Luftschiffen und Ballonen reisen
+- `src/glocken.js`: Glocken an den Anlegestegen
 - `src/einstellungen.js`, `src/tasten.js`: Farbfilter und Tastenbelegung
 - `vendor/`: Three.js
 - `fonts/`: Schriften Almendra, Federo und Overlock
