@@ -11,7 +11,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 export const pruefe = d => { const B = GRUND[d?.g === 'm' ? 'm' : 'w'], o = { ...B, id: String(d?.id || 'b' + Math.random().toString(36).slice(2, 9)).slice(0, 24), name: String(d?.name || '').slice(0, 24) }; for (const k of ['haut', 'haar', 'iris', 'stoff', 'akzent', 'hose', 'schuh', 'band']) if (HEX.test(d?.[k])) o[k] = d[k]; for (const [k, T] of [['frisur', FRISUREN], ['kleid', KLEIDER], ['hut', HUETE], ['ort', WOHIN]]) if (Object.hasOwn(T, d?.[k] ?? '')) o[k] = d[k]; o.zub = Array.isArray(d?.zub) ? d.zub.filter(z => Object.hasOwn(ZUBEHOER, z)) : []; o.notiz = typeof d?.notiz === 'string' ? d.notiz.slice(0, NOTIZ) : ''; o.saetze = Array.isArray(d?.saetze) ? zuSaetzen(d.saetze.filter(z => typeof z === 'string').map(z => z.replace(/\n/g, ' ')).join('\n')) : []; o.ohren = d?.ohren === 'spitz' ? 'spitz' : 'rund'; o.gr = Math.min(1.2, Math.max(.7, +d?.gr || 1)); return o; };
 const aussehen = d => { const { id, name, ort, notiz, saetze, ...r } = d; return JSON.stringify(r); }, streu = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 99991; return h; };
 
-export function createBewohner({ scene, folk, wege, LEDGES, DORF, playing, goto, note: aussen, editor }) {
+export function createBewohner({ scene, folk, wege, LEDGES, DORF, playing, goto, platzBei, note: aussen, editor }) {
   // Meldungen erscheinen im Fenster selbst, solange es offen ist
   let mT = 0; const note = t => { if (!offen) return aussen(t); const m = $('#fmeld'); m.textContent = t; clearTimeout(mT); mT = setTimeout(() => { m.textContent = ''; }, 5000); };
   // ---- In der Stadt
@@ -81,7 +81,7 @@ export function createBewohner({ scene, folk, wege, LEDGES, DORF, playing, goto,
     frisch(); B.bild(1);
   }
   function fertig() { const q = pruefe(d), n = neu; editor.aendere(s => { const i = s.leute.findIndex(x => x.id === q.id); i < 0 ? s.leute.push(q) : s.leute[i] = q; }); zeigListe(); note(n ? `${q.name || 'Deine Figur'} ist jetzt in der Stadt unterwegs (${WOHIN[q.ort]}).` : `${q.name || 'Die Figur'} ist angepasst.`); }
-  function hin(q) { const e = da.get(q.id); zu(); if (!e) return; const p = e.f.g.position, r = e.f.g.rotation.y; goto({ x: p.x + Math.sin(r) * 3.1 + Math.cos(r) * 1.3, y: p.y + .6, z: p.z + Math.cos(r) * 3.1 - Math.sin(r) * 1.3, dir: r + Math.PI }); e.f.zuletzt = -99; e.f.da = false; }
+  function hin(q) { const e = da.get(q.id); zu(); if (!e) return; const p = e.f.g.position, r = e.f.g.rotation.y; goto(platzBei(p, r)); e.f.zuletzt = -99; e.f.da = false; }
   function auf() { if (offen) return; if (document.pointerLockElement) document.exitPointerLock(); if (editor.isOpen()) editor.toggle(false); offen = true; B = buehne(); $('#fmeld').textContent = ''; box.hidden = false; $('#bbtn').setAttribute('aria-pressed', true); document.body.classList.add('figuren'); zeigListe(); box.focus({ preventScroll: true }); }
   function zu() { if (!offen) return false; offen = false; clearTimeout(jT); jobs = []; box.hidden = true; $('#bbtn').setAttribute('aria-pressed', false); document.body.classList.remove('figuren'); B.frei(); B = null; inhalt.replaceChildren(); $('#c').focus(); return true; }
   $('#bbtn').onclick = e => { if (!offen) auf(); else if (darfWeg()) zu(); e.currentTarget.blur?.(); if (offen) box.focus({ preventScroll: true }); }; $('#fzu').onclick = () => { if (darfWeg()) zu(); };
