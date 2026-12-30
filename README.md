@@ -1,0 +1,43 @@
+# Wolkensteig
+
+Ein gemütliches Erkundungsspiel im Browser. Du läufst, gleitest und fliegst durch Sindaril, eine Stadt am Berghang mit Fachwerkhäusern, Holzstegen, Luftschiffen und Dampfrohren.
+
+Das Spiel ist in Entwicklung.
+
+## Starten
+
+Es braucht keine Installation, nur einen kleinen lokalen Webserver, zum Beispiel mit Python:
+
+```
+python3 -m http.server 8123
+```
+
+Danach im Browser `http://localhost:8123` öffnen.
+
+## Steuerung
+
+| Taste | Wirkung |
+| --- | --- |
+| W A S D | gehen, W doppelt: rennen |
+| Leertaste | springen, in der Luft nochmals: gleiten |
+| Maus ziehen | umsehen |
+| V | Ich-Perspektive |
+| E | Werkzeuge für Notizen und Gestaltung |
+| I | Inventar |
+| M | Karte |
+| F | Freiflug |
+
+## Aufbau
+
+- `index.html`: Seite, Menüs und Stil
+- `src/`: das Spiel in JavaScript-Modulen, ohne Build-Schritt
+- `src/main.js`: Start, Spielfigur, Kamera, Ablauf
+- `src/build.js`, `src/house.js`, `src/bauten.js`: Stadt und Gebäude
+- `src/leute.js`: neue Figuren mit Frisuren
+- `vendor/`: Three.js
+- `fonts/`: Schriften Federo und Overlock
+
+## Fremde Bestandteile
+
+- [Three.js](https://threejs.org), MIT-Lizenz, siehe `vendor/three-LICENSE.txt`
+- Schriften Federo und Overlock, SIL Open Font License 1.1, siehe `fonts/`

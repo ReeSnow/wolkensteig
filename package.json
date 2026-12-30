@@ -1,19 +1,8 @@
 {
-  "type": "module",
   "name": "wolkensteig",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "@fontsource/federo": "^6.0.0",
-    "@fontsource/overlock": "^6.0.0",
-    "esbuild": "^0.28.2",
-    "three": "^0.170.0"
-  }
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Gemütliches Erkundungsspiel im Browser: die Bergstadt Sindaril",
+  "scripts": { "start": "python3 -m http.server 8123" }
 }

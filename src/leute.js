@@ -30,11 +30,12 @@ function fertig(pos, idx) {                                            // glatte
   for (const l of M.values()) if (l.length > 1) { const s = V(0, 0, 0); for (const i of l) s.add(V(n.getX(i), n.getY(i), n.getZ(i))); s.normalize(); for (const i of l) n.setXYZ(i, s.x, s.y, s.z); } return g;
 }
 // ---- Kopf: hohe runde Stirn, feine Einbuchtung auf Augenhöhe, volle Wangen, breiter weicher Kiefer. a = Winkel ab Gesichtsmitte, e = Höhenwinkel
-const KR = [.39, .415, .375], kurve = T => { const n = T.length, m = T.map((q, i) => i && i < n - 1 ? (T[i + 1][1] - T[i - 1][1]) / (T[i + 1][0] - T[i - 1][0]) : 0); m[0] = (T[1][1] - T[0][1]) / (T[1][0] - T[0][0]); m[n - 1] = (T[n - 1][1] - T[n - 2][1]) / (T[n - 1][0] - T[n - 2][0]); return y => { y = clamp(y, T[0][0], T[n - 1][0]); let i = 0; while (i < n - 2 && y > T[i + 1][0]) i++; const h = T[i + 1][0] - T[i][0], t = (y - T[i][0]) / h, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * T[i][1] + (t3 - 2 * t2 + t) * h * m[i] + (3 * t2 - 2 * t3) * T[i + 1][1] + (t3 - t2) * h * m[i + 1]; }; };
+const KR = [.402, .4, .375], kurve = T => { const n = T.length, m = T.map((q, i) => i && i < n - 1 ? (T[i + 1][1] - T[i - 1][1]) / (T[i + 1][0] - T[i - 1][0]) : 0); m[0] = (T[1][1] - T[0][1]) / (T[1][0] - T[0][0]); m[n - 1] = (T[n - 1][1] - T[n - 2][1]) / (T[n - 1][0] - T[n - 2][0]); return y => { y = clamp(y, T[0][0], T[n - 1][0]); let i = 0; while (i < n - 2 && y > T[i + 1][0]) i++; const h = T[i + 1][0] - T[i][0], t = (y - T[i][0]) / h, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * T[i][1] + (t3 - 2 * t2 + t) * h * m[i] + (3 * t2 - 2 * t3) * T[i + 1][1] + (t3 - t2) * h * m[i + 1]; }; };
 // Halbmesser je Höhe (Winkel e): Seite, Gesicht, Hinterkopf
-const G = L => kurve(L.map(([y, r]) => [Math.asin(y), r])), BX = G([[-1, 0], [-.985, .27], [-.94, .49], [-.86, .67], [-.74, .795], [-.58, .87], [-.38, .925], [-.15, .98], [.1, 1], [.38, .945], [.64, .79], [.85, .55], [.96, .29], [1, 0]]), BV = G([[-1, 0], [-.985, .32], [-.94, .6], [-.86, .81], [-.74, .945], [-.6, .985], [-.44, .955], [-.26, .925], [-.08, .94], [.12, .97], [.38, .93], [.64, .785], [.85, .55], [.96, .29], [1, 0]]), BH = G([[-1, 0], [-.985, .22], [-.94, .4], [-.86, .55], [-.74, .69], [-.58, .82], [-.38, .94], [-.15, 1.03], [.1, 1.06], [.38, 1], [.64, .82], [.85, .56], [.96, .29], [1, 0]]);
-const kopf = (a, e, d = 0, er = e) => { const S = Math.sin(a), C = Math.cos(a), k = 1 - .16 * ss(.1, -.45, er) * ss(-.2, .5, C), pot = v => Math.sign(v) * Math.pow(Math.abs(v), k); return [pot(S) * BX(er) * (KR[0] + d), Math.sin(e) * (KR[1] + d), C > 0 ? pot(C) * BV(er) * (KR[2] + d) : C * BH(er) * (KR[2] + d)]; };
+const G = L => kurve(L.map(([y, r]) => [Math.asin(y), r])), BX = G([[-1, 0], [-.985, .225], [-.94, .42], [-.86, .595], [-.74, .75], [-.58, .875], [-.38, .965], [-.15, 1], [.1, .985], [.38, .905], [.64, .755], [.85, .525], [.96, .28], [1, 0]]), BV = G([[-1, 0], [-.985, .26], [-.94, .48], [-.86, .68], [-.74, .84], [-.58, .935], [-.4, .96], [-.22, .955], [-.05, .955], [.12, .96], [.38, .905], [.64, .765], [.85, .54], [.96, .285], [1, 0]]), BH = G([[-1, 0], [-.985, .2], [-.94, .38], [-.86, .54], [-.74, .69], [-.58, .83], [-.38, .955], [-.15, 1.03], [.1, 1.04], [.38, .97], [.64, .8], [.85, .55], [.96, .285], [1, 0]]);
+const kopf = (a, e, d = 0, er = e) => { const S = Math.sin(a), C = Math.cos(a), k = 1 - .1 * ss(.1, -.45, er) * ss(-.2, .5, C), pot = v => Math.sign(v) * Math.pow(Math.abs(v), k); return [pot(S) * BX(er) * (KR[0] + d), Math.sin(e) * (KR[1] + d), C > 0 ? pot(C) * BV(er) * (KR[2] + d) : C * BH(er) * (KR[2] + d)]; };
 const aufKopf = (a, e, d = 0) => { const p = V(...kopf(a, e, d)), u = V(...kopf(a + .02, e, d)).sub(V(...kopf(a - .02, e, d))), v = V(...kopf(a, e + .02, d)).sub(V(...kopf(a, e - .02, d))), n = u.cross(v).normalize(), x = V(0, 1, 0).cross(n).normalize(), y = n.clone().cross(x); return new THREE.Matrix4().makeBasis(x, y, n).setPosition(p); };
+const hellUnten = g => { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) { let x = n.getX(i), y = n.getY(i), z = n.getZ(i); if (y < 0) { y *= .12; z += .12; } const l = Math.hypot(x, y, z) || 1; n.setXYZ(i, x / l, y / l, z / l); } return g; };   // Kinn bleibt hell statt im Schatten zu verschwinden
 function kopfnetz(na = 40, nv = 28) { const pos = [], idx = []; for (let v = 0; v <= nv; v++) for (let u = 0; u <= na; u++) pos.push(...kopf(u / na * TAU, lerp(PI / 2, -PI / 2, v / nv))); for (let v = 0; v < nv; v++) for (let u = 0; u < na; u++) { const q = v * (na + 1) + u, b = q + na + 1; idx.push(q, b, q + 1, q + 1, b, b + 1); } return fertig(pos, idx); }
 function fleck(a, e, ra, re) { const pos = [], idx = [], n = 22; for (let i = 0; i <= 3; i++) for (let k = 0; k <= n; k++) { const w = k / n * TAU, r = i / 3; pos.push(...kopf(a + Math.cos(w) * ra * r, e + Math.sin(w) * re * r, .004)); } for (let i = 0; i < 3; i++) for (let k = 0; k < n; k++) { const q = i * (n + 1) + k, b = q + n + 1; idx.push(q, b, q + 1, q + 1, b, b + 1); } const g = fertig(pos, idx); g.userData = { n: n + 1 }; return g; }
 // Eine Haarpartie: glatte Fläche vom Wirbel bis zur Spitze, wie aus Ton. Nachbarn teilen sich dieselbe Grenzlinie, dadurch gibt es keine Überschneidungen.
@@ -92,31 +93,28 @@ export function leute(o = {}) {
   // ---- Rumpf: ein weicher Kittel in A-Form
   const saumY = w ? .33 : .43, saumR = w ? .365 : .31;
   body.add(netz(n => {
-    const sz = .86, K = [[.0, saumY + .05], [saumR * .8, saumY + .035], [saumR * .97, saumY + .002], [saumR, saumY + .03], [saumR * .965, saumY + .1], [lerp(saumR, .17, .45), .68], [.2, .88], [.172, .98], [.12, 1.05], [0, 1.07]];
+    const sz = .86, K = [[.0, saumY + .05], [saumR * .8, saumY + .035], [saumR * .97, saumY + .002], [saumR, saumY + .03], [saumR * .965, saumY + .1], [lerp(saumR, .17, .45), .68], [.198, .88], [.168, .975], [.118, 1.03], [.084, 1.046], [.0, 1.048]];
     n.add(dreh(K), p => p.y < saumY + .068 ? ak : st, 0, 0, 0, 0, 0, 0, [1, 1, sz]);
-    if (w) {                                                           // Kleid: runder Kragen, Schürzentasche, Knöpfe
-      n.add(dreh([[.09, 1.075], [.15, 1.045], [.205, .985], [.212, .965], [.196, .962], [.14, 1.0]], 24), ak, 0, .008, 0, 0, 0, 0, [1, 1, .92]);
-      for (const s of [-1, 1]) n.add(ball(14, 10), ak, s * .068, .978, .152, -.55, 0, s * .28, [.078, .052, .022]);
+    n.add(hellUnten(schlauch([[0, .98, 0], [0, 1.08, 0], [0, 1.2, .004]], [.078, .068, .072], 16)), haut); n.add(new THREE.TorusGeometry(.082, .0105, 8, 24), misch(st, '#2a1626', .12), 0, 1.046, 0, PI / 2, 0, 0, [1, .96, 1]);
+    if (w) {                                                           // Kleid: Knöpfe, Taschen
       n.add(ball(10, 8), '#e2b04e', 0, .935, .176, 0, 0, 0, [.02, .02, .013]); n.add(ball(10, 8), '#e2b04e', 0, .865, .187, 0, 0, 0, [.02, .02, .013]);
       for (const s of [-1, 1]) n.add(ball(14, 10), misch(st, '#fff3dc', .3), s * .135, .6, .234, -.27, s * .42, 0, [.068, .06, .018]);
       for (const s of [-1, 1]) n.add(schlauch([[-.058, 0, 0], [0, -.004, .004], [.058, 0, 0]], [.011, .012, .011], 7), ak, s * .139, .642, .23, -.27, s * .42);
-    } else {                                                           // Kittel: Gürtel, Knopfleiste, Schal
+    } else {                                                           // Kittel: Gürtel, Knopfleiste
       n.add(dreh([[.2, .665], [.262, .668], [.266, .69], [.257, .72], [.2, .725]], 24), schuh, 0, 0, 0, 0, 0, 0, [1.0, 1, sz + .01]); n.add(new THREE.TorusGeometry(.034, .011, 8, 18), '#e2b04e', 0, .695, .234);
       for (const y of [.79, .87]) n.add(ball(10, 8), '#e2b04e', 0, y, .196 - (y - .79) * .3, 0, 0, 0, [.02, .02, .013]);
-      n.add(new THREE.TorusGeometry(.138, .062, 8, 24), ak, 0, 1.035, .004, PI / 2 - .06, 0, 0, [1.06, .98, .95]);
-      n.add(schlauch([[.07, 1.0, .165], [.1, .9, .215], [.105, .79, .232]], [.042, .046, .05], 10), misch(ak, '#a8502e', .12)); n.add(schlauch([[.03, 1.0, .175], [.035, .93, .215], [.02, .85, .222]], [.038, .042, .044], 10), ak);
     }
   }));
   // ---- Kopf
-  const kg = new THREE.Group(); kg.position.set(0, 1.33, .01); kg.scale.setScalar(.78); body.add(kg);
+  const kg = new THREE.Group(); kg.position.set(0, 1.405, .012); kg.scale.setScalar(.78); body.add(kg);
   kg.add(netz(n => {
-    n.add(kopfnetz(), haut);
-    const rot = misch(haut, '#ee7f74', .42); for (const s of [-1, 1]) { const f = fleck(s * .74, -.55, .17, .125), k = f.userData.n, idx = f.index.array; n.addM(f, (p, i) => misch(rot, haut, [0, .06, .35, 1][Math.floor(idx[i] / k)]), new THREE.Matrix4()); }
+    n.add(hellUnten(kopfnetz()), haut);
+    const rot = misch(haut, '#ee7f74', .42); for (const s of [-1, 1]) { const f = fleck(s * .74, -.55, .17, .125), k = f.userData.n, idx = f.index.array; hellUnten(f); n.addM(f, (p, i) => misch(rot, haut, [0, .06, .35, 1][Math.floor(idx[i] / k)]), new THREE.Matrix4()); }
     const strich = misch(haut, '#7a3a30', .75); n.add(schlauch([[-.15, -.645], [-.085, -.695], [0, -.712], [.085, -.695], [.15, -.645]].map(([a, e]) => kopf(a, e, .002)), [.005, .0065, .007, .0065, .005], 7), strich);
     n.addM(ball(12, 9), misch(haut, '#e8866a', .2), aufKopf(0, -.46, -.002).scale(V(.022, .017, .015)));
     for (const s of [-1, 1]) { n.add(schlauch([[.36, .075], [.45, .125], [.55, .09]].map(([a, e]) => kopf(s * a, e, .003)), [.007, .0125, .007], 8), misch(hc, '#2a1626', .35));
       if (w) for (const [a, e, da, de] of [[.63, -.12, .1, .07], [.655, -.2, .1, .02]]) n.add(schlauch([kopf(s * a, e, .004), kopf(s * (a + da * .6), e + de * .35, .009), kopf(s * (a + da), e + de, .013)], [.0065, .0055, .002], 6), auge);
-      if (['wellen', 'lang'].includes(o.frisur || (w ? 'wellen' : ''))) continue; n.add(ball(16, 12), haut, s * .39, -.17, -.035, 0, s * .5, s * -.12, [.062, .096, .05]); n.add(ball(14, 10), misch(haut, '#d8695a', .22), s * .405, -.17, .0, 0, s * .62, s * -.12, [.036, .064, .03]); }
+      if (['wellen', 'lang'].includes(o.frisur || (w ? 'wellen' : ''))) continue; n.add(ball(16, 12), haut, s * .408, -.15, -.03, 0, s * .5, s * -.12, [.062, .096, .05]); n.add(ball(14, 10), misch(haut, '#d8695a', .22), s * .424, -.15, .005, 0, s * .62, s * -.12, [.036, .064, .03]); }
     frisur(n, o.frisur || (w ? 'wellen' : 'strubbel'), hc, o.band);
   }));
   // Augen einzeln, damit die Figur blinzeln kann
@@ -127,7 +125,7 @@ export function leute(o = {}) {
     n.add(dreh([[0, -.385], [.07, -.38], [.092, -.33], [.09, -.25], [.098, -.2], [.1, -.185], [.08, -.18]], 16), schuh); n.add(dreh([[.085, -.205], [.106, -.202], [.112, -.185], [.105, -.168], [.085, -.168]], 16), misch(schuh, '#fff0d8', .5));
     n.add(ball(16, 10), schuh, 0, -.345, .04, 0, s * .1, 0, [.094, .07, .135]); n.add(ball(16, 6), misch(schuh, '#2a1626', .35), 0, -.4, .035, 0, s * .1, 0, [.086, .016, .127]); }));
   // ---- Arme mit Fäustlingshänden
-  const A = [-1, 1].map(s => glied(s * .165, SY - .03, 0, n => { n.add(schlauch([[-s * .03, .015, 0], [s * .012, -.1, 0], [s * .02, -.24, .01], [s * .015, -.36, .02]], w ? [.082, .092, .088, .07] : [.08, .08, .082, .082], 12), misch(st, '#fff3dc', .07));
+  const A = [-1, 1].map(s => glied(s * .165, SY - .03, 0, n => { n.add(schlauch([[-s * .045, .045, 0], [-s * .002, -.07, 0], [s * .02, -.24, .01], [s * .015, -.36, .02]], w ? [.05, .084, .088, .07] : [.05, .078, .082, .082], 12), misch(st, '#fff3dc', .07));
     n.add(new THREE.TorusGeometry(.06, .021, 8, 18), ak, s * .016, -.335, .018, PI / 2, 0, 0); n.add(ball(12, 9), haut, s * .015, -.39, .022, 0, 0, 0, [.062, .072, .066]); n.add(ball(10, 8), haut, -s * .025, -.375, .062, 0, 0, 0, [.028, .038, .03]); }));
   let ph = 0, zeit = Math.random() * 9, wk = 0; const phase = Math.random() * 4;
   g.anim = (dt, sp = 0, luft = 0, winken = 0) => {
