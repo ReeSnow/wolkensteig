@@ -9,7 +9,7 @@ import { schriften, SCHEIN } from './laeden.js';
 import { kuppelGlas } from './kuppeln.js';
 import { DREHT, wasserradTeile } from './bauten.js';
 import { dampfMeshes } from './dampf.js';
-import { figurenschau } from './figuren.js';
+import { leuteschau } from './leute.js';
 import { schnee, nacht } from './materials.js';
 import { boeden, DORF, STUFE } from './dorf.js';
 import { surface, groundMat, leafMat, grass, wind, setOverride, ovD, ovT, selU, timeU, paint, clearPaint, setPartRow, copyRow, partD, partT, leafD, leafGone, surfaceDepth } from './materials.js';
@@ -148,7 +148,7 @@ function volk(dt) {
 
 // ---- Spielfigur ----
 const me = person(), wing = wings(); wing.position.set(0, 1.35, -.1); wing.scale.setScalar(.001); me.body.add(wing); scene.add(me);
-const HOME = LEDGES.T0_0, P = { x: HOME.x + 3, y: 0, z: HOME.z + 9, vx: 0, vy: 0, vz: 0, dir: Math.PI, sp: 0, ground: true, glide: false, bank: 0 }; P.y = height(P.x, P.z); const schau = figurenschau({ scene, folk, hoehe: height, platz: { x: P.x - 3, z: P.z - .5, ring: HOME } });
+const HOME = LEDGES.T0_0, P = { x: HOME.x + 3, y: 0, z: HOME.z + 9, vx: 0, vy: 0, vz: 0, dir: Math.PI, sp: 0, ground: true, glide: false, bank: 0 }; P.y = height(P.x, P.z); const schau = leuteschau({ scene, hoehe: height, platz: { x: 0, z: 128 } });
 let safe = { ...P }, camYaw = .12, camPitch = .2, camD = 9.5, lookT = -9, playing = false;
 function groundAt(x, z, y) {
   let g = height(x, z);
