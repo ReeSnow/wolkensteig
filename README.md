@@ -25,7 +25,7 @@ Danach im Browser `http://localhost:8123` öffnen.
 | E | Werkzeuge für Notizen und Gestaltung |
 | I | Inventar |
 | M | Karte |
-| N | Bewohner gestalten |
+| N | Bewohner gestalten, an einen Ort setzen |
 | F | Freiflug |
 
 ## Aufbau
