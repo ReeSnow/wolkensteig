@@ -1,0 +1,21 @@
+// Die Icons der Ladenschilder, gezeichnet auf einem 48er-Raster. Farben und Scheibe kommen aus stil.css (.med)
+// Klassen: a Hauptfläche, b zweite Fläche, c Akzent, d dunkel gefüllt, h Haut, l nur Linie
+const I = {
+menue:'<path class="b" d="M10 22h28v20H10z"/><path class="a" d="M4 24 24 6l20 18-4 3-16-14L8 27z"/><path class="c" d="M19 42V33a5 5 0 0 1 10 0v9z"/><path class="b" d="M33 8h5v9l-5-4.500z"/><path class="l" d="M15 26v5M33 26v5"/>',
+ansicht:'<path class="a" d="M5 27 25 13l7 10-20 14z"/><path class="b" d="M27 11.500 37 5l8 12-10 6.500z"/><path class="c" d="M3 28.500 7.500 25.500 14 35l-4.500 3z"/><path class="l" d="M12 22.500l6.500 9.500M20 17l6.500 9.500"/><path class="c" d="M36 32l1.700 4.300L42 38l-4.300 1.700L36 44l-1.700-4.300L30 38l4.300-1.700z"/>',
+werkzeuge:'<path class="b" d="M8.500 43.500 5 40 27 18l3.500 3.500z"/><path class="a" d="M22 10.500 29 4c5 0 10 2.500 13 7l-4 1.500 4 5-6 6-14-9.500z"/><path class="c" d="M12 15c-4-1-7-4-8-10 6 1 9 4 10 8l4 4-3 3z"/><path class="b" d="M15 19l3.500-3.500L44 40l-4 4z"/>',
+karte:'<path class="a" d="M4 11l13-5v31L4 42z"/><path class="b" d="M17 6l14 5v31l-14-5z"/><path class="a" d="M31 11l13-5v31l-13 5z"/><path class="l" stroke-dasharray="3 3" d="M9 33c5-9 10 1 14-8s6-6 9-8"/><path class="c" d="M37 12c3 0 5 2 5 5 0 4-5 9-5 9s-5-5-5-9c0-3 2-5 5-5z"/>',
+bewohner:'<path class="c" d="M10 45c0-8 6-12 14-12s14 4 14 12z"/><circle class="h" cx="24" cy="24" r="11"/><path class="a" d="M14 17c0-8 4-12 10-12s10 4 10 12z"/><path class="a" d="M5 18.500C9 15.500 39 15.500 43 18.500c0 3-38 3-38 0z"/><path class="d" d="M19.500 24a1.500 2 0 1 0 .1 0zM28.500 24a1.500 2 0 1 0 .1 0z"/><path class="l" d="M21.500 30c1.500 1 3.500 1 5 0"/>',
+freiflug:'<path class="a" d="M24 20C18 9 9 7 2 11c4 2 5 5 5 9 3-1 5 0 7 3 2-2 5-2 7 1z"/><path class="a" d="M24 20c6-11 15-13 22-9-4 2-5 5-5 9-3-1-5 0-7 3-2-2-5-2-7 1z"/><path class="l" d="M22 20C17 14 12 12 7 12M26 20c5-6 10-8 15-8"/><path class="c" d="M24 17c3 0 4 3 4 6l-2 13-2 6-2-6-2-13c0-3 1-6 4-6z"/><circle class="h" cx="24" cy="14" r="4.500"/>',
+zeit:'<path class="c" d="M24 3l3 6 6-3-.5 7 7-.5-3 6 6 3-6 3 3 6-7-.5.5 7-6-3-3 6-3-6-6 3 .5-7-7 .5 3-6-6-3 6-3-3-6 7 .5-.5-7 6 3z"/><circle class="a" cx="24" cy="21.500" r="9"/><path class="b" d="M4 45c2-10 12-13 20-8 8-5 18-2 20 8z"/>',
+auswahl:'<path class="a" d="M18 42c-3-5-8-9-11-14-1-3 3-4 5-2l4 4V9c0-4 6-4 6 0v12c1-3 6-3 6 1 1-3 6-2 6 1 1-2 5-2 5 2 0 7-1 11-4 17z"/><path class="b" d="M16 41h20v5H16z"/><path class="l" d="M22 21v6M28 22v6M34 24v5"/>',
+besen:'<path class="b" d="M38 3l5 4-18 22-5-4z"/><path class="c" d="M17 23l11 9-3 5-12-10z"/><path class="a" d="M14 27l11 9c-3 6-9 10-19 9-3-1-3-3-1-4 5-4 6-8 9-14z"/><path class="l" d="M16 33c-1 4-3 7-6 9M21 36c-1 4-3 6-6 8"/>',
+zurueck:'<path class="a" d="M4 19 18 6v8c14 0 24 6 26 26-6-9-13-12-26-12v9z"/>',
+truhe:'<path class="a" d="M5 22C5 11 9 7 16 7h16c7 0 11 4 11 15z"/><path class="b" d="M5 22h38v20H5z"/><path class="c" d="M19 19h10v11H19z"/><path class="d" d="M24 23a2 2 0 0 1 1 3.700V29h-2v-2.300A2 2 0 0 1 24 23z"/><path class="l" d="M12 8.500V42M36 8.500V42"/>',
+notiz:'<path class="a" d="M6 9h26v33H6z"/><path class="l" d="M11 17h12M11 23h10M11 29h7"/><path class="c" d="M44 4c-11 2-20 12-22 28l3 1c4-1 8-3 10-7l-3-1c4 0 7-3 8-6l-3-1c4-2 6-8 7-14z"/><path class="l" d="M20 39c2-12 9-23 20-31"/>',
+portal:'<path class="b" d="M6 44V22a18 18 0 0 1 36 0v22h-7V23a11 11 0 0 0-22 0v21z"/><path class="a" d="M13 44V23a11 11 0 0 1 22 0v21z"/><path class="l" d="M24 40c-9-4-8-17 0-17 7 0 7 10 1 10-4 0-4-5-1-5"/><path class="c" d="M24 1l3 5-3 5-3-5z"/>',
+rad:'<path class="a" d="M21 3h6l1 6 4 1.700 5-3.500 4 4.200-3.500 5L39.300 21l6 1v5l-6 1.200-1.700 4 3.400 5-4 4-5-3.400-4 1.700-1 5.500h-6l-1-5.500-4-1.700-5 3.400-4-4 3.400-5-1.700-4-6-1.200v-5l6-1 1.700-4.600-3.400-5 4-4.200 5 3.500L20 9z"/><circle class="b" cx="24" cy="24" r="10"/><circle class="c" cx="24" cy="24" r="4.500"/>',
+};
+export const med = n => `<span class="med" aria-hidden="true"><svg viewBox="0 0 48 48">${I[n]}</svg></span>`;
+// setzt die Icons in alle Elemente mit data-ic
+export function symbole(wo = document) { for (const e of wo.querySelectorAll('[data-ic]')) { e.insertAdjacentHTML('afterbegin', med(e.dataset.ic)); e.removeAttribute('data-ic'); } }

@@ -31,7 +31,8 @@ Danach im Browser `http://localhost:8123` öffnen.
 
 ## Aufbau
 
-- `index.html`: Seite, Menüs und Stil
+- `index.html`: Seite und Menüs
+- `stil.css`: Aussehen, Holzdesign «Ladenschilder»; `src/symbole.js`: Icons, `bilder/`: Holzmaserungen
 - `src/`: das Spiel in JavaScript-Modulen, ohne Build-Schritt
 - `src/main.js`: Start, Spielfigur, Kamera, Ablauf
 - `src/build.js`, `src/house.js`, `src/bauten.js`: Stadt und Gebäude
@@ -41,9 +42,9 @@ Danach im Browser `http://localhost:8123` öffnen.
 - `src/reisende.js`: Bewohner, die mit Liften, Luftschiffen und Ballonen reisen
 - `src/einstellungen.js`, `src/tasten.js`: Farbfilter und Tastenbelegung
 - `vendor/`: Three.js
-- `fonts/`: Schriften Federo und Overlock
+- `fonts/`: Schriften Almendra und Overlock
 
 ## Fremde Bestandteile
 
 - [Three.js](https://threejs.org), MIT-Lizenz, siehe `vendor/three-LICENSE.txt`
-- Schriften Federo und Overlock, SIL Open Font License 1.1, siehe `fonts/`
+- Schriften Almendra und Overlock, SIL Open Font License 1.1, siehe `fonts/`

@@ -1,3 +1,4 @@
+import { symbole } from './symbole.js';
 import './det.js';
 import * as THREE from 'three';
 import { LEDGES, CLEFTS, WAYS, WIND, cleftOff, cleftY, wayDist, pol, LAKE, TOP, passX, HARB, GATE, TAU, face } from './layout.js';
@@ -30,7 +31,8 @@ import { createInput } from './input.js';
 import { createAtelier } from './atelier.js';
 import { createEditor } from './editor.js';
 const $ = s => document.querySelector(s), reduce = matchMedia('(prefers-reduced-motion:reduce)').matches, coarse = matchMedia('(pointer:coarse)').matches;
-const canvas = $('#c'), step = t => new Promise(r => { $('#go').textContent = t + ' …'; setTimeout(r, 0); });
+symbole();
+const canvas = $('#c'), step = t => new Promise(r => { $('#got').textContent = t + ' …'; setTimeout(r, 0); });
 let R; try { R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('#wait').textContent = 'Dein Browser kann hier keine 3D-Grafik (WebGL) anzeigen. Bitte schalte die Hardwarebeschleunigung ein oder öffne die Seite in einem anderen Browser.'; throw e; }
 let ratio = Math.min(devicePixelRatio, coarse ? 1.5 : 2); R.setPixelRatio(ratio); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, 1, .5, 2200); scene.fog = new THREE.Fog('#fff', 130, 1250);
@@ -233,7 +235,7 @@ const camP = new THREE.Vector3(), camT = new THREE.Vector3();
 function blocked(x, y, z) { if (y < height(x, z) + .5) return true; for (const c of CH.at(x, z)) if (c.tree) { if (y > c.top - 1.7 && y < c.top + 2.6 && Math.hypot(x - c.x, z - c.z) < 1.7) return true; } else if (c.hw > .5 && y < (c.roof ?? c.top - 1) && y > c.bot) { const q = loc(c, x, z), m = c.eave && y > c.eave ? 2 : .35; if (Math.abs(q[0]) < c.hw + m && Math.abs(q[1]) < c.hd + m + (m > 1 ? .6 : 0)) return true; } return false; }
 let frei = false, turbo = false; function setFrei(v, still) { if (v && reise.flug) return note('Während der Reise geht das nicht. Überspringe den Flug oder warte, bis du angekommen bist.'); frei = v; turbo = false; const b = $('#frei'); b.setAttribute('aria-pressed', v); document.body.classList.toggle('frei', v); if (v) { P.y += .6; note(input.last === 'touch' ? 'Freiflug: Du bleibst auf deiner Höhe. Mit den Knöpfen rechts geht es auf und ab.' : 'Freiflug: WASD fliegen, Leertaste hoch, Umschalt langsam und runter, Leertaste doppelt schnell, F beendet.'); } else { P.vy = Math.min(0, P.vy); P.vx = P.vz = 0; P.sp = 0; if (!still) note('Freiflug beendet.'); } }
 let camCur = 9, pov = false; const EYE = 1.72;
-function setPov(v) { pov = v; size(); if (v) { camYaw = P.dir + Math.PI; camPitch = .02; } else { camPitch = .2; camD = Math.max(camD, 7); if (document.pointerLockElement) document.exitPointerLock(); } $('#pov').textContent = v ? 'Von aussen' : 'Ich-Perspektive'; $('#pov').setAttribute('aria-pressed', v); }
+function setPov(v) { pov = v; size(); if (v) { camYaw = P.dir + Math.PI; camPitch = .02; } else { camPitch = .2; camD = Math.max(camD, 7); if (document.pointerLockElement) document.exitPointerLock(); } $('#pov span:last-child').textContent = v ? 'Von aussen' : 'Ich-Sicht'; $('#pov').setAttribute('aria-pressed', v); }
 function camera(dt, I, t) {
   if (I.lx || I.ly) { camYaw -= I.lx; camPitch = Math.min(pov ? 1.35 : 1.25, Math.max(pov ? -1.35 : -.35, camPitch + I.ly)); lookT = t; }
   if (I.view) setPov(!pov); else if (!pov && I.zoom < 0 && camD <= 4.5) setPov(true); else if (pov && I.zoom > 0) { setPov(false); camD = 5.5; I.zoom = 0; }
@@ -268,7 +270,7 @@ bewohner = createBewohner({ scene, folk, wege: WAYS.filter(w => !w.extra && w.ki
 reisende = createReisende({ folk, lifts, reise, ships, begehbar, groundAt, wandern, cam, P, figur: i => { const g = leute(VIELE[(i * 5 + 1) % VIELE.length], 2); return g; }, gibts: f => !f.alt || bewohner.alt }); reise.vorAbflug((A, B) => reisende.raeume(A, B));
 // Einstellungen und Rückweg ins Hauptmenü
 const einst = createEinstellungen({ note, schnappschuss() { R.shadowMap.needsUpdate = true; R.render(scene, cam); const c = document.createElement('canvas'), w = R.domElement.width, h = R.domElement.height, k = Math.min(w / 4, h / 3); c.width = 240; c.height = 180; c.getContext('2d').drawImage(R.domElement, (w - k * 4) / 2, (h - k * 3) / 2, k * 4, k * 3, 0, 0, 240, 180); return c.toDataURL('image/jpeg', .85); } });
-function menue() { if (!playing || bewohner.offen) return; if (editor.isOpen()) editor.toggle(false); if (document.pointerLockElement) document.exitPointerLock(); if (!$('#karte').hidden) $('#kzu').click(); $('#env').hidden = true; $('#envb').setAttribute('aria-expanded', false); playing = false; document.body.classList.remove('play'); $('#go').textContent = 'Weiterspielen'; me.visible = true; size(); $('#go').focus({ preventScroll: true }); }
+function menue() { if (!playing || bewohner.offen) return; if (editor.isOpen()) editor.toggle(false); if (document.pointerLockElement) document.exitPointerLock(); if (!$('#karte').hidden) $('#kzu').click(); $('#env').hidden = true; $('#envb').setAttribute('aria-expanded', false); playing = false; document.body.classList.remove('play'); $('#got').textContent = 'Weiterspielen'; me.visible = true; size(); $('#go').focus({ preventScroll: true }); }
 addEventListener('keydown', e => { if (e.code === 'KeyH' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.matches?.('textarea,select,input:not([type=range])')) menue(); });
 // Name eines Ortes einblenden, wenn man ihn betritt
 let ortHier = null; function ortGruss() { if (!playing || editor.isOpen() || reise.flug) return; let b = null, q = 13; for (const e of editor.orte()) { const d = Math.hypot(e.x - P.x, e.z - P.z) + Math.max(0, Math.abs(e.y - P.y) - 3) * 3; if (d < (e.id === ortHier ? 20 : q)) { q = Math.min(q, d); b = e; } } if (b?.id !== ortHier) { ortHier = b?.id || null; if (b) note(b.t); } }
@@ -277,7 +279,7 @@ if (coarse) { document.body.classList.add('touch'); input.last = 'touch'; }
 $('#jump').addEventListener('pointerdown', e => { e.preventDefault(); input.pressJump(); }); $('#jump').addEventListener('click', e => { if (e.detail === 0) input.pressJump(); });
 function start() { if (playing) return; playing = true; document.body.classList.add('play'); size(); $('#go').blur(); canvas.focus(); }
 $('#frei').onclick = e => { setFrei(!frei); e.currentTarget.blur(); }; for (const [id, k] of [['#fhoch', 'auf'], ['#frunter', 'ab']]) { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); input.halte(k, 1); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => input.halte(k, 0)); }
-$('#go').onclick = start; $('#mbtn').onclick = e => { e.currentTarget.blur(); menue(); }; $('#ebtn').hidden = false; $('#pov').onclick = e => { setPov(!pov); e.currentTarget.blur(); }; $('#go').disabled = false; $('#ava').hidden = false; $('#go').textContent = 'Losgehen'; $('#wait').hidden = true;
+$('#go').onclick = start; $('#mbtn').onclick = e => { e.currentTarget.blur(); menue(); }; $('#ebtn').hidden = false; $('#pov').onclick = e => { setPov(!pov); e.currentTarget.blur(); }; $('#go').disabled = false; $('#ava').hidden = false; $('#got').textContent = 'Losgehen'; $('#wait').hidden = true;
 
 let still = 0; function size() { still = 0; const w = innerWidth, h = innerHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.near = pov ? .22 : playing ? .5 : 6; cam.fov = (w < h ? 68 : 55) + (pov ? 14 : 0); if (w <= 600 && document.body.classList.contains('tooling')) cam.setViewOffset(w, h, 0, h * .24, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); } addEventListener('resize', size); size();   // schmale Bildschirme: Welt über das Werkzeugfeld schieben
 const sR = new THREE.Vector3(), sU = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0); let T = 0, last = performance.now(), slow = 0, frames = 0, lodK = 1;
