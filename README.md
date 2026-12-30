@@ -42,9 +42,9 @@ Danach im Browser `http://localhost:8123` öffnen.
 - `src/reisende.js`: Bewohner, die mit Liften, Luftschiffen und Ballonen reisen
 - `src/einstellungen.js`, `src/tasten.js`: Farbfilter und Tastenbelegung
 - `vendor/`: Three.js
-- `fonts/`: Schriften Almendra und Overlock
+- `fonts/`: Schriften Almendra, Federo und Overlock
 
 ## Fremde Bestandteile
 
 - [Three.js](https://threejs.org), MIT-Lizenz, siehe `vendor/three-LICENSE.txt`
-- Schriften Almendra und Overlock, SIL Open Font License 1.1, siehe `fonts/`
+- Schriften Almendra, Federo und Overlock, SIL Open Font License 1.1, siehe `fonts/`
