@@ -5,14 +5,14 @@ import { rnd, reseed, height, ebneWo, isPath, inPool, ZONEN, lerp, ss } from './
 import { S, G, IVY, TG, BX, PL, part, push, pop, fine, leafGroup, leafAt, solid, local, OBJS, noObj, CH, colliders, ivyC, archG } from './house.js';
 import { KUPPELN, glass } from './civic.js';
 import { einbau } from './parts.js';
-import { SCHEIN } from './laeden.js';
+import { SCHEIN, tafel } from './laeden.js';
 import { kuppelU } from './materials.js';
 const TAU = Math.PI * 2, HB = 1.05, TB = 1.02, STADT = { S, G, L: IVY, T: TG }, DR = ['#8a9a6a', '#5f8f86', '#a06a4a', '#7a6a9a'];
 export function kuppeln({ trees, bushes, spikes, stones, rocks, deck, wayHit }) { KUPPELN.forEach((k, i) => { reseed(2203 + i * 31); if (k.ry == null) k.ry = richtung(k); bau(k, i, { trees, bushes, spikes, stones, rocks, deck }); });
   // Tür im Tal: flaches, freies Gelände, am liebsten zu einer Strasse hin
   function richtung({ x, y, z, r }) { let best = 0, b = -1e9; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; let s = 0; for (let d = r + 1; d < r + 9; d += 1) { const X = x + Math.sin(a) * d, Z = z + Math.cos(a) * d; s -= Math.abs(height(X, Z) - y) * (d < r + 4 ? 2 : .5); if (inPool(X, Z)) s -= 5; if (isPath(X, Z)) s += 1.2; for (const c of CH.at(X, Z)) if (Math.hypot(c.x - X, c.z - Z) < Math.max(c.hw, c.hd) + .8 && c.top > y + .5) s -= d < r + 5 ? 6 : 2; } if (s > b) { b = s; best = a; } } return best; }
 }
-function bau({ x, y, z, r, ry, id }, nr, { trees, bushes, spikes, stones, rocks, deck }) {
+function bau({ x, y, z, r, ry, id, haus, bw }, nr, { trees, bushes, spikes, stones, rocks, deck }) {
   const gross = r > 6, yf = .12, tal = y < 25 && gross, n = gross ? 16 : 12, W = (lx, lz) => local(x, z, ry, lx, lz), Fa = ['#f3e6c8', '#e9dfc6', '#f1e2cf'][nr % 3], MET = [C.brass, C.copper, '#6f9a8a'][nr % 3], c = DR[nr % 4];
   ebneWo((X, Z, h) => { const d = Math.hypot(X - x, Z - z); return d < r - .6 && (tal || h > y) ? y + .05 : d < r + .7 ? (h > y - .1 || tal ? y - .1 : null) : tal && d < r + 3.4 ? lerp(y - .03, h, ss(r + 1.2, r + 3.4, d)) : null; }); ZONEN.push({ x, z, r: r + .35, i: 0 }); for (const A of [stones, spikes, bushes, trees, rocks]) for (let i = A.length - 1; i >= 0; i--) { const q = A[i]; if (Math.hypot(q[0] - x, q[2] - z) < r + (A === rocks ? .2 : .35) && q[1] > y - 1 && q[1] < y + r + 2) A.splice(i, 1); }
   kuppelU.value[nr]?.set(x, y, z, r - .02); glass.push([x, y + HB, z, r, ry]); S.obj = G.obj = id; push(x, y, z, ry);
@@ -51,7 +51,12 @@ function bau({ x, y, z, r, ry, id }, nr, { trees, bushes, spikes, stones, rocks,
   // Möbel und Gerät
   const E = (k, X, Z, w, s = 1) => { S.push(X, yf, Z, w, s); G.push(X, yf, Z, w, s); einbau(STADT, 'deko_' + k, {}); S.pop(); G.pop(); }, amBeet = (a, R = rA - .42) => [Math.sin(a) * R, Math.cos(a) * R, a + Math.PI];
   fine(() => { const L = gross ? [['bank', beete[1][1] + spalt], ['blumentoepfe', beete[0][1] + spalt, 1], ['bank', beete[4][0] - spalt], ['blauekuebel', beete[3][0] - spalt, 1], ['graskuebel', beete[5][0] - spalt, 1]] : [['blumentoepfe', beete[1][0] - spalt, .8], ['hocker', beete[2][1] + spalt, .9]]; for (const [k, a, s] of L) { const [X, Z, w] = amBeet(a, gross ? rA + .35 : rA + .3); E(k, X, Z, w, s || 1); const [sx, sz] = W(X, Z); if (gross) solid({ x: sx, z: sz, hw: .5, hd: .3, ry: ry + a, top: y + yf + .5, bot: y - 1 }); } if (gross) { const [X, Z] = [-1.9, rA - 1.3]; E('blumenkarre', X, Z, .6, .9); const [sx, sz] = W(X, Z); solid({ x: sx, z: sz, hw: .45, hd: .6, ry: ry + .6, top: y + yf + .7, bot: y - 1 }); } });
+  if (haus) everbloom();
   pop(); noObj();
+  // Das Gewächshaus von Aquilea Everbloom (Notiz 48): Schild, Bannerständer mit dem Lotus des Hauses und leuchtende Mondlotusse in den Beeten
+  function everbloom() { OBJS[id].name = 'Gewächshaus von Aquilea Everbloom'; S.slot = 10; const Z = z1 + .3; S.mat = 4; S.box(2.7, .5, .09, 0, 3.42, Z - .02, '#2f6a45'); for (const q of [-1, 1]) { S.box(2.86, .07, .14, 0, 3.42 + (q > 0 ? .5 : -.05), Z - .02, C.brass); S.box(.07, .5, .14, q * 1.38, 3.42, Z - .02, C.brass); } S.mat = 11; S.box(2.54, .38, .02, 0, 3.48, Z + .035, '#fbf2dc'); S.mat = null; tafel('Gewächshaus Everbloom', 0, 3.67, Z + .06, 2.5, .34, { c: '#2f6a45' }); for (const q of [-1, 1]) S.box(.05, .5, .05, q * .9, 3.0, Z - .08, C.iron);
+    for (const q of [-1, 1]) { const X = q * bw, V = r + .52; S.mat = 4; S.cyl(.055, .07, 3.5, X, 0, V, '#6f4a30', 10); S.mat = null; S.cyl(.2, .26, .16, X, 0, V, C.stone2, 12); S.ball(.1, X, 3.56, V, C.brass, 1, 2); S.cyl(.13, .13, .05, X, 3.44, V, C.brass, 10); const [sx, sz] = W(X, V); solid({ x: sx, z: sz, hw: .12, hd: .12, ry, top: y + 3.6, bot: y - 1 }); } S.slot = null;
+    const blatt = new THREE.SphereGeometry(1, 8, 6); beete.forEach(([a0, a1], b) => { for (const [f, s] of b % 2 ? [[.3, .85], [.74, 1.1]] : [[.5, 1.2]]) { const a = lerp(a0, a1, f), R = rA + .42, X = Math.sin(a) * R, Z2 = Math.cos(a) * R, h = yf + H + .42 * s + .3; S.mat = 11; S.cyl(.022, .035, h - yf - H + .1, X, yf + H - .1, Z2, '#5f8f4a', 7); for (const [n, w, k, c] of [[8, 1.02, .2, '#f29ab8'], [7, .62, .19, '#f9bfd2'], [5, .3, .16, '#fff0f2']]) for (let i = 0; i < n; i++) { const t = i / n * TAU + w, l = k * s; S.add(blatt, c, X + Math.sin(t) * Math.sin(w) * l, h + Math.cos(w) * l, Z2 + Math.cos(t) * Math.sin(w) * l, w, t, 0, l * .42, l, l * .16); } for (let i = 0; i < 4; i++) { const t = i * 1.57 + b, l = .2 * s; S.add(blatt, '#6fa05a', X + Math.sin(t) * l, h - .2 * s, Z2 + Math.cos(t) * l, 0, t, 0, l * .7, .012, l); } S.mat = null; G.mat = 34; G.ball(.065 * s, X, h + .06 * s, Z2, '#ffe6a0', 1, 2); G.mat = null; const v = new THREE.Vector3(X, h + .1, Z2).applyMatrix4(S.m); SCHEIN.push([v.x, v.y, v.z, 1.5, '#ffb6d0']); } }); }
 }
 // Glas mit Türöffnung; im Winter liegt Schnee aussen auf den oberen Scheiben
 export function kuppelGlas({ schnee, nacht }) {

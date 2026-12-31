@@ -42,10 +42,11 @@ function raw(x, z, fine) {
   return h;
 }
 export const inPool = (x, z) => CLEFTS.some(c => Math.hypot(x - Math.sin(c.th) * 134, z - Math.cos(c.th) * 134) < 8.5);
+export const NASS = [];                                               // nachträglich angelegte Gewässer: (x, z) => liegt hier Wasser?
 export const ZONEN = [];                                              // gepflasterte Plätze mit grüner Mitte, nachträglich angelegt
-export function isPath(x, z) { for (const q of ZONEN) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r) return d > q.i; } for (const l of ledgesAt(x, z)) { const d = Math.hypot(x - l.x, z - l.z); if (d < l.r * (l.flat || l.foot ? .94 : .76)) return true; } return street(x, z) < 0 && !inPool(x, z); }
+export function isPath(x, z) { for (const f of NASS) if (f(x, z)) return false; for (const q of ZONEN) { const d = Math.hypot(x - q.x, z - q.z); if (d < q.r) return d > q.i; } for (const l of ledgesAt(x, z)) { const d = Math.hypot(x - l.x, z - l.z); if (d < l.r * (l.flat || l.foot ? .94 : .76)) return true; } return street(x, z) < 0 && !inPool(x, z); }
 class Patch {
-  constructor(x0, z0, nx, nz, cell, fine) { Object.assign(this, { x0, z0, nx, nz, cell, fine }); this.H = new Float32Array((nx + 1) * (nz + 1)); for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) this.H[j * (nx + 1) + i] = raw(x0 + i * cell, z0 + j * cell, fine); }
+  constructor(x0, z0, nx, nz, cell, fine, h = (x, z) => raw(x, z, fine)) { Object.assign(this, { x0, z0, nx, nz, cell, fine }); this.H = new Float32Array((nx + 1) * (nz + 1)); for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) this.H[j * (nx + 1) + i] = h(x0 + i * cell, z0 + j * cell); }
   has(x, z) { return x >= this.x0 && z >= this.z0 && x < this.x0 + this.nx * this.cell && z < this.z0 + this.nz * this.cell; }
   at(x, z) { const fx = (x - this.x0) / this.cell, fz = (z - this.z0) / this.cell, i = Math.floor(fx), j = Math.floor(fz), N = this.nx + 1, H = this.H; if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return -40; const u = fx - i, v = fz - j, k = j * N + i, a = H[k], b = H[k + 1], c = H[k + N], d = H[k + N + 1]; return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); }
   geo(skip) {
@@ -53,12 +54,16 @@ class Patch {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); const nn = Array.from(g.attributes.normal.array);
     if (this.fine) { const add = (i, j) => { const k = j * N + i; pos.push(pos[k * 3], pos[k * 3 + 1] - 9, pos[k * 3 + 2]); nn.push(nn[k * 3], nn[k * 3 + 1], nn[k * 3 + 2]); pm.push(0); return pos.length / 3 - 1; }, edge = L => { let pk = -1, pq = -1; for (const [i, j] of L) { const k = j * N + i, q = add(i, j); if (pk >= 0) idx.push(pk, pq, k, k, pq, q, pk, k, pq, k, q, pq); pk = k; pq = q; } }; edge(Array.from({ length: N }, (_, i) => [i, 0])); edge(Array.from({ length: N }, (_, i) => [i, nz])); edge(Array.from({ length: nz + 1 }, (_, j) => [0, j])); edge(Array.from({ length: nz + 1 }, (_, j) => [nx, j])); }   // Schürze gegen Ritzen
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute('pathM', new THREE.Float32BufferAttribute(pm, 1)); g.setIndex(idx);
-    if (this.fine) { const tex = new Float32Array(n * 4); for (let k = 0; k < n; k++) { const x = pos[k * 3], z = pos[k * 3 + 2]; tex[k * 4] = H[k]; tex[k * 4 + 1] = nn[k * 3 + 1] > .74 && !pm[k] && H[k] > LAKE + 1 && H[k] < 175 && !inCleft(x, z) && !inPool(x, z) ? 1 : 0; } this.tex = new THREE.DataTexture(tex, N, nz + 1, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; }
+    if (this.fine) { const tex = new Float32Array(n * 4); for (let k = 0; k < n; k++) { const x = pos[k * 3], z = pos[k * 3 + 2]; tex[k * 4] = H[k]; tex[k * 4 + 1] = nn[k * 3 + 1] > .74 && !pm[k] && H[k] > LAKE + 1 && H[k] < 175 && !inCleft(x, z) && !inPool(x, z) && !NASS.some(f => f(x, z)) ? 1 : 0; } this.tex = new THREE.DataTexture(tex, N, nz + 1, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; }
     return g;
   }
 }
 export const PA = new Patch(-240, -240, 400, 400, 1.2, true), PB = new Patch(-120, 240, 120, 170, 2, true), PC = new Patch(-880, -880, 220, 220, 8, false);
+// Feinere Stücke des Gebirges, durch die die beiden Flüsse ziehen. Zu Beginn liegen sie genau auf dem groben Gelände
+export const PD = new Patch(240, 16, 136, 120, 2, true, (x, z) => PC.at(x, z)), PE = new Patch(-352, -432, 136, 96, 2, true, (x, z) => PC.at(x, z));
+export const feiner = f => { for (const p of [PA, PB, PD, PE]) for (let j = 0; j <= p.nz; j++) for (let i = 0; i <= p.nx; i++) { const k = j * (p.nx + 1) + i, y = f(p.x0 + i * p.cell, p.z0 + j * p.cell, p.H[k], p); if (y != null) p.H[k] = y; } };
+export const roh = (x, z) => raw(x, z, true);
 export function ebneWo(f) { for (const p of [PA, PB]) for (let j = 0; j <= p.nz; j++) for (let i = 0; i <= p.nx; i++) { const k = j * (p.nx + 1) + i, y = f(p.x0 + i * p.cell, p.z0 + j * p.cell, p.H[k]); if (y != null) p.H[k] = y; } }
 export function ebne(x, z, y, r0, r1) { for (const p of [PA, PB]) for (let j = 0; j <= p.nz; j++) for (let i = 0; i <= p.nx; i++) { const d = Math.hypot(p.x0 + i * p.cell - x, p.z0 + j * p.cell - z), k = j * (p.nx + 1) + i; if (d < r1) p.H[k] = lerp(y, p.H[k], ss(r0, r1, d)); } }
-export const height = (x, z) => PA.has(x, z) ? PA.at(x, z) : PB.has(x, z) ? PB.at(x, z) : PC.at(x, z);
-export const coarseSkip = (x, z, c) => (x >= -240 && x + c <= 240 && z >= -240 && z + c <= 240) || (x >= -120 && x + c <= 120 && z >= 240 && z + c <= 580);
+export const height = (x, z) => PA.has(x, z) ? PA.at(x, z) : PB.has(x, z) ? PB.at(x, z) : PD.has(x, z) ? PD.at(x, z) : PE.has(x, z) ? PE.at(x, z) : PC.at(x, z);
+export const coarseSkip = (x, z, c) => (x >= -240 && x + c <= 240 && z >= -240 && z + c <= 240) || (x >= -120 && x + c <= 120 && z >= 240 && z + c <= 580) || [PD, PE].some(p => x >= p.x0 && z >= p.z0 && x + c <= p.x0 + p.nx * p.cell && z + c <= p.z0 + p.nz * p.cell);
