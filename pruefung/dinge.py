@@ -6,5 +6,5 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: print('Fehler', e, (e.stack or '')[:600]))
     pg.goto('http://localhost:8123/pruefung/dinge.html'); pg.wait_for_function('window.fertig', timeout=120000); f = pg.evaluate('window.fertig'); print('ohne Modell:', f['fehlt'])
     s = lambda n, u: open('bilder/' + n + '.webp', 'wb').write(base64.b64decode(u.split(',')[1]))
-    s('dinge', f['dinge']); s('muenze', f['muenze']); [s(f'boerse-{i+1}', u) for i, u in enumerate(f['boersen'])]
+    s('dinge', f['dinge']); s('muenze', f['muenze']); s('moebel', f['moebel']); [s(f'boerse-{i+1}', u) for i, u in enumerate(f['boersen'])]
     b.close()
