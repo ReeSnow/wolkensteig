@@ -46,6 +46,8 @@ Danach im Browser `http://localhost:8123` öffnen.
 - `vendor/`: Three.js
 - `fonts/`: Schriften Almendra, Federo und Overlock
 
+Für die Arbeit mit Claude: `CLAUDE.md`. Prüfwerkzeuge: `pruefung/`.
+
 ## Fremde Bestandteile
 
 - [Three.js](https://threejs.org), MIT-Lizenz, siehe `vendor/three-LICENSE.txt`
