@@ -9,6 +9,7 @@ import { schaufenster, ladentuer, schriftband, tafel, holz, ranke, SCHEIN } from
 import { einbau, drawPart } from './parts.js';
 import { plakat, ostmarkt } from './plaetze.js';
 import { dampf } from './dampf.js';
+import { pennwood } from './pennwood.js';
 export const DREHT = [], FREI = [];                                  // DREHT: Teile, die sich im Spiel bewegen; FREI: Flächen, auf denen nichts wachsen soll
 const PI = Math.PI, TAU = PI * 2, STADT = { S, G, L: IVY, T: TG }, V3 = THREE.Vector3, lv = new V3(), welt = (x, y, z) => { lv.set(x, y, z).applyMatrix4(S.m); return [lv.x, lv.y, lv.z]; };
 const K = a => a.map(c => new THREE.Color(c)), ROSA = K(['#ef86b6', '#f7bcd6', '#fff0ee']), LILA = K(['#a07ad6', '#bd9aea', '#fff0ee']), GELB = K(['#f7d35c', '#ffb46a', '#fff4d8']), WEISS = K(['#fffaf0', '#fff4e2', '#f6e08a']), CU = '#b9743f', CU2 = '#9a5a34', ME = '#d8a441', EI = '#5a5358', PAT = '#5fa09a';
@@ -150,8 +151,8 @@ function atelier(p, x, y, z, ry) {
 ERSATZ.set('haus@-153,20,129', labor); ERSATZ.set('haus@-149,21,134', () => {}); ERSATZ.set('haus@43,54,95', schule); ERSATZ.set('haus@48,20,195', gasthaus); ERSATZ.set('haus@-102,21,190', schmiede); ERSATZ.set('haus@46,90,71', atelier);
 
 // ---- Notiz 32: Dampfrohre an der Werkhalle. Notiz 35: Wasserrad am Fluss. Notiz 30: Zirkus
-export function nachbauten({ trees, bushes, spikes, stones, rocks, walls }) { reseed(6500);
-  { const o = OBJS.find(o => o?.key === 'werk@94,44,-82'); if (o) { S.obj = G.obj = o.id; werkrohre(o); S.obj = G.obj = 0; } } wasserrad(); zirkus({ trees, rocks }); ostmarkt(FREI);
+export function nachbauten({ trees, bushes, spikes, stones, rocks, walls, deck }) { reseed(6500);
+  { const o = OBJS.find(o => o?.key === 'werk@94,44,-82'); if (o) { S.obj = G.obj = o.id; werkrohre(o); S.obj = G.obj = 0; } } wasserrad(); zirkus({ trees, rocks }); ostmarkt(FREI); pennwood({ rohr, schelle, manometer, handrad, zifferblatt, rundfenster, licht, koerper, wand, stein, dach, metall, lathe, stueck, welt, DREHT, FREI, deck });
   const drin = (q, X, Z, m) => { const dx = X - q.x, dz = Z - q.z, s = Math.sin(q.ry), k = Math.cos(q.ry); return Math.abs(dx * k - dz * s) < q.hw + m && Math.abs(dx * s + dz * k) < q.hd + m; }; for (const [A, m] of [[trees, 1.5], [bushes, .3], [spikes, .1], [stones, .3], [rocks, .2]]) for (let i = A.length - 1; i >= 0; i--) if (FREI.some(q => Math.abs(q.y - A[i][1]) < 3 && drin(q, A[i][0], A[i][2], m))) A.splice(i, 1);
   const T = new Set(colliders.filter(c => c.tree && FREI.some(q => Math.abs(q.y - c.bot) < 5 && drin(q, c.x, c.z, 1.5)))); for (let i = colliders.length - 1; i >= 0; i--) if (T.has(colliders[i])) colliders.splice(i, 1); for (const [k, l] of CH.m) if (l.some(c => T.has(c))) CH.m.set(k, l.filter(c => !T.has(c)));
 }
@@ -190,3 +191,5 @@ function zirkus({ trees, rocks }) { kuppelU.value[10].set(17.5, 20, 248.5, 6.3);
   newObj('zirkus', 'Wimpelketten', X0, Y + 6, Z0); const mast = [[7.2, 238.6], [21.4, 236.6], [32.6, 239.0], [33.0, 249.0], [6.6, 260.6], [20.6, 257.4]].map(([a, b]) => { const y = height(a, b), h = 5.2; S.mat = 11; for (let i = 0; i < 10; i++) S.cyl(.075, .075, .52, a, y + i * .52, b, i % 2 ? RO : CR, 8); S.mat = null; S.ball(.15, a, y + h + .1, b, C.brass, 1, 1); solid({ x: a, z: b, hw: .1, hd: .1, ry: 0, top: y + 5, bot: y - 1 }); return [a, y + h, b]; }), sp = [X0, Y + H + 6.7, Z0]; mast.forEach(m => wk(m, sp, .3, 1.6)); wk(mast[0], mast[1]); wk(mast[1], mast[2]); wk(mast[2], mast[3]); wk(mast[4], mast[5]); wk(mast[0], [ex, ey + 4.1, ez - 2.3]); wk(mast[4], [ex, ey + 4.1, ez + 2.3]); noObj();
 }
 const licht0 = (x, y, z, s, c) => SCHEIN.push([x, y, z, s, c]);
+
+export function zahnradTeile(b, { c, n = 12, ring = ME }) { b.mat = 6; b.add(new THREE.TorusGeometry(.78, .11, 6, 30), c, 0, 0, 0); for (let i = 0; i < n; i++) b.add(BX, c, Math.sin(i / n * TAU) * .95, Math.cos(i / n * TAU) * .95, 0, 0, 0, -i / n * TAU, 1.3 / n * 1.6, .24, .14); for (let i = 0; i < 3; i++) b.add(BX, c, 0, 0, 0, 0, 0, i * 1.047, .13, 1.5, .1); b.add(new THREE.CylinderGeometry(.24, .24, .2, 14), ring, 0, 0, 0, PI / 2); b.mat = null; }

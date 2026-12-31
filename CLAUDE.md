@@ -34,7 +34,8 @@ Zeilen sind lang und dicht. Mit `grep -n … | cut -c1-300` suchen statt ganze D
 
 Weiteres:
 - Materialien im Sammelnetz (`S.mat`): 4 Holz, 5 Stein, 6 Metall, 7 Backstein, 9 Stroh, 11 glatt, 12 Quader, 13/14 Feldstein, 34 Licht, 35 Sternglas.
-- Wappen und Banner: `wappen.js`, `fahnen.js`; `adel` in `main.js` verbindet Adelshäuser, Karte und Banner. Besondere Gebäude: `civic.js`, `bauten.js`.
+- Wappen und Banner: `wappen.js`, `fahnen.js`; `adel` in `main.js` verbindet Adelshäuser, Karte und Banner. Besondere Gebäude: `civic.js`, `bauten.js`, `pennwood.js`.
+- Stammsitz einer Familie: Vorlage ist `pennwood.js` (Aussen) mit `zimmer5.js` (Innen). Häuser weichen über `ERSATZ` und `WEICHT` (nimmt auch Fundament und Gerüst in `build.js` weg). `WAPPEN` (Banner) und `SITZE` (Karte, Orte im Tagebuch) stehen in `house.js`, Fahnen mit eigenem Wappen haben ein sechstes Feld. Laufende Zahnräder: `DREHT` mit `art: 'zahnrad'`.
 - Räume: Muster in `zimmer3.js`/`zimmer4.js` (`{W, D, H, licht, bau, leben, leute, aktion}`), angemeldet in `zimmer.js` (`EIGEN`, `NACHNAME`) und `raeume.js` (`ARTEN`, `LADENART`).
 - Läden: `LADEN` in `laeden.js`, Auslagen in `auslagen.js`.
 - Ziele des Wegweisers: `ZIELE()` und `ORTE()` in `main.js`. Nach Neubauten prüfen, ob man zu Fuss hinkommt.
@@ -58,6 +59,7 @@ Server im Projektordner: `(setsid nohup python3 -m http.server 8123 >/dev/null 2
 - Meldungen zu `accounts.google.com` sind ohne Bedeutung.
 
 ## Offen
+- Weitere Familiensitze nach den Notizen 49 bis 61: Stormblade, Hellborn, Spiritdancer, Everbloom, dazu Notiz 55 (Berg reparieren).
 - Projektwebsite.
 - Läden, die noch geschlossen sind.
 - Weg, wie man im Abenteuer Geld verdient (Idee kommt noch).
